@@ -1,9 +1,20 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <color name="meteo_primary">#0A1B30</color>
-    <color name="meteo_accent">#6EE7A0</color>
-    <color name="meteo_text">#EEF6FB</color>
-    <color name="meteo_muted">#9AA6B8</color>
-    <color name="meteo_background">#0A1B30</color>
-    <color name="meteo_surface">#161B22</color>
+    <color name="meteo_background">#F2F5FA</color>
+    <color name="meteo_surface">#FFFFFF</color>
+    <color name="meteo_surface_variant">#EEF2F9</color>
+    <color name="meteo_text">#18202C</color>
+    <color name="meteo_muted">#5A6473</color>
+    <color name="meteo_border">#DDE5F0</color>
+
+    <color name="accent_temp">#D95F1E</color>
+    <color name="accent_rain">#1578D4</color>
+    <color name="accent_wind">#1E7D4F</color>
+    <color name="accent_press">#7E22A8</color>
+    <color name="accent_sun">#B97A10</color>
+
+    <color name="banner_error_bg">#FDECEA</color>
+    <color name="banner_error_text">#B3261E</color>
+    <color name="banner_warn_bg">#FFF4E0</color>
+    <color name="banner_warn_text">#8A5A00</color>
 </resources>

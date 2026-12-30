@@ -19,4 +19,8 @@
     <string name="theme_dark">Sombre</string>
     <string name="animations_title">Animations activées</string>
     <string name="version">Version</string>
+    <string name="retry">Réessayer</string>
+    <string name="stale_message">Relevé périmé (plus de 30 min) · %1$s</string>
+    <string name="cache_message">Copie locale · %1$s</string>
+    <string name="indisponible">indisponible</string>
 </resources>

@@ -1,11 +1,22 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <style name="Theme.Meteo" parent="Theme.Material3.DayNight.NoActionBar">
-        <item name="colorPrimary">@color/meteo_primary</item>
-        <item name="colorOnPrimary">@color/meteo_text</item>
-        <item name="colorSecondary">@color/meteo_accent</item>
-        <item name="colorOnSecondary">@color/meteo_primary</item>
+        <item name="colorPrimary">@color/meteo_text</item>
+        <item name="colorOnPrimary">@color/meteo_background</item>
+        <item name="colorSecondary">@color/accent_rain</item>
+        <item name="colorOnSecondary">@color/meteo_text</item>
+        <item name="colorSurface">@color/meteo_surface</item>
+        <item name="colorOnSurface">@color/meteo_text</item>
+        <item name="colorOutline">@color/meteo_border</item>
+        <item name="android:colorBackground">@color/meteo_background</item>
+        <item name="android:windowBackground">@color/meteo_background</item>
         <item name="android:fontFamily">sans</item>
-        <item name="android:windowLightStatusBar">false</item>
+        <item name="android:windowLightStatusBar">true</item>
+        <item name="android:statusBarColor">@android:color/transparent</item>
+        <item name="android:navigationBarColor">@android:color/transparent</item>
+    </style>
+
+    <style name="Widget.Meteo.NavActiveIndicator" parent="Widget.Material3.BottomNavigationView.ActiveIndicator">
+        <item name="android:color">@color/meteo_surface_variant</item>
     </style>
 </resources>

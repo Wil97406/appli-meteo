@@ -4,6 +4,7 @@ import android.os.Bundle
 import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
+import androidx.core.content.ContextCompat
 import androidx.fragment.app.Fragment
 import androidx.fragment.app.activityViewModels
 import androidx.lifecycle.Lifecycle
@@ -44,25 +45,43 @@ class MeteoSectionFragment : Fragment() {
         section = Section.valueOf(arguments?.getString(ARG_SECTION) ?: Section.TEMPERATURE.name)
         binding.meteoView.section = section
         binding.swipeRefresh.setOnRefreshListener { viewModel.refreshManual() }
+        binding.bannerRetry.setOnClickListener { viewModel.refreshManual() }
 
         viewLifecycleOwner.lifecycleScope.launch {
             viewLifecycleOwner.repeatOnLifecycle(Lifecycle.State.STARTED) {
                 viewModel.state.collect { state ->
                     binding.meteoView.render(state)
                     binding.swipeRefresh.isRefreshing = state.loading
-                    val statusText = texteStatut(state)
-                    binding.status.text = statusText
-                    binding.status.visibility = if (statusText.isEmpty()) View.GONE else View.VISIBLE
+                    afficherBanner(state)
                 }
             }
         }
     }
 
-    private fun texteStatut(state: UiState): String {
-        val messages = mutableListOf<String>()
-        state.error?.let { messages.add(it) }
-        if (state.stale) messages.add("Relevé périmé (plus de 30 min)")
-        return messages.joinToString(" · ")
+    private fun afficherBanner(state: UiState) {
+        val context = requireContext()
+        val erreur = state.error
+        when {
+            erreur != null -> {
+                binding.banner.visibility = View.VISIBLE
+                binding.banner.setCardBackgroundColor(ContextCompat.getColor(context, R.color.banner_error_bg))
+                binding.bannerText.setTextColor(ContextCompat.getColor(context, R.color.banner_error_text))
+                binding.bannerText.text = erreur
+            }
+            state.stale -> {
+                binding.banner.visibility = View.VISIBLE
+                binding.banner.setCardBackgroundColor(ContextCompat.getColor(context, R.color.banner_warn_bg))
+                binding.bannerText.setTextColor(ContextCompat.getColor(context, R.color.banner_warn_text))
+                binding.bannerText.text = getString(R.string.stale_message, state.data?.maj ?: "")
+            }
+            state.fromCache -> {
+                binding.banner.visibility = View.VISIBLE
+                binding.banner.setCardBackgroundColor(ContextCompat.getColor(context, R.color.banner_warn_bg))
+                binding.bannerText.setTextColor(ContextCompat.getColor(context, R.color.banner_warn_text))
+                binding.bannerText.text = getString(R.string.cache_message, state.data?.maj ?: "")
+            }
+            else -> binding.banner.visibility = View.GONE
+        }
     }
 
     override fun onDestroyView() {

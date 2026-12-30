@@ -2,7 +2,6 @@ package re.willy.meteo
 
 import android.animation.ValueAnimator
 import android.content.Context
-import android.content.res.Configuration
 import android.graphics.Canvas
 import android.graphics.Color
 import android.graphics.Paint
@@ -11,10 +10,8 @@ import android.graphics.RectF
 import android.util.AttributeSet
 import android.view.View
 import android.view.animation.LinearInterpolator
-import java.util.Locale
+import androidx.core.content.ContextCompat
 import kotlin.math.cos
-import kotlin.math.max
-import kotlin.math.min
 import kotlin.math.roundToInt
 import kotlin.math.sin
 
@@ -26,12 +23,13 @@ class MeteoCanvasView @JvmOverloads constructor(
     var section: Section = Section.TEMPERATURE
         set(value) {
             field = value
+            requestLayout()
             invalidate()
         }
 
     private var state: UiState? = null
     private val density = resources.displayMetrics.density
-    private val scaledDensity = resources.displayMetrics.scaledDensity
+    private val fontScale get() = resources.configuration.fontScale.coerceIn(1f, 1.3f)
     private val fillPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply { style = Paint.Style.FILL }
     private val strokePaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
         style = Paint.Style.STROKE
@@ -50,24 +48,18 @@ class MeteoCanvasView @JvmOverloads constructor(
     private var pressureShown = 1013f
     private var uvShown = 0f
 
-    private val orange = Color.rgb(250, 128, 60)
-    private val blue = Color.rgb(42, 154, 240)
-    private val green = Color.rgb(58, 164, 117)
-    private val purple = Color.rgb(151, 52, 181)
-
-    private val primaryText: Int
-        get() = if (resources.configuration.uiMode and Configuration.UI_MODE_NIGHT_MASK == Configuration.UI_MODE_NIGHT_YES) {
-            Color.WHITE
-        } else {
-            Color.rgb(24, 32, 42)
-        }
-
-    private val mutedText: Int
-        get() = if (resources.configuration.uiMode and Configuration.UI_MODE_NIGHT_MASK == Configuration.UI_MODE_NIGHT_YES) {
-            Color.rgb(154, 166, 184)
-        } else {
-            Color.rgb(90, 100, 115)
-        }
+    // Couleurs centralisées dans les ressources (variantes clair / sombre)
+    private fun color(id: Int): Int = ContextCompat.getColor(context, id)
+    private val cTemp get() = color(R.color.accent_temp)
+    private val cRain get() = color(R.color.accent_rain)
+    private val cWind get() = color(R.color.accent_wind)
+    private val cPress get() = color(R.color.accent_press)
+    private val cSun get() = color(R.color.accent_sun)
+    private val cSurface get() = color(R.color.meteo_surface)
+    private val cSurfaceVariant get() = color(R.color.meteo_surface_variant)
+    private val cBorder get() = color(R.color.meteo_border)
+    private val cText get() = color(R.color.meteo_text)
+    private val cMuted get() = color(R.color.meteo_muted)
 
     fun render(newState: UiState) {
         state = newState
@@ -91,12 +83,12 @@ class MeteoCanvasView @JvmOverloads constructor(
                 duration = 600
                 addUpdateListener { animator ->
                     val t = animator.animatedFraction
-                    tempShown = lerp(oldTemp, targetTemp, t)
-                    humShown = lerp(oldHum, targetHum, t)
-                    windShown = lerp(oldWind, targetWind, t)
-                    dirShown = lerp(oldDir, targetDir, t)
-                    pressureShown = lerp(oldPressure, targetPressure, t)
-                    uvShown = lerp(oldUv, targetUv, t)
+                    tempShown = Formatters.lerp(oldTemp, targetTemp, t)
+                    humShown = Formatters.lerp(oldHum, targetHum, t)
+                    windShown = Formatters.lerp(oldWind, targetWind, t)
+                    dirShown = Formatters.lerp(oldDir, targetDir, t)
+                    pressureShown = Formatters.lerp(oldPressure, targetPressure, t)
+                    uvShown = Formatters.lerp(oldUv, targetUv, t)
                     invalidate()
                 }
             }.also { it.start() }
@@ -110,7 +102,48 @@ class MeteoCanvasView @JvmOverloads constructor(
             invalidate()
         }
 
-        contentDescription = "${section.name} · ${data?.maj ?: "en attente de mesures"}"
+        contentDescription = descriptionAccessibilite()
+    }
+
+    private fun descriptionAccessibilite(): String {
+        val parties = when (section) {
+            Section.TEMPERATURE -> listOf(
+                "Température " + mainValue("temp", tempShown, 1, "°C"),
+                "Humidité " + mainValue("hum", humShown, 0, "%"),
+                "Ressenti " + value("feels", 1, "°C"),
+                "Point de rosée " + value("dew", 1, "°C"),
+                "VPD " + value("vpd", 2, "hPa")
+            )
+            Section.PLUIE -> listOf(
+                "Intensité " + value("rrate", 1, "mm/h"),
+                "Aujourd’hui " + value("rday", 1, "mm"),
+                "Épisode " + value("revent", 1, "mm"),
+                "Une heure " + value("rhour", 1, "mm"),
+                "Vingt-quatre heures " + value("r24", 1, "mm"),
+                "Semaine " + value("rweek", 1, "mm"),
+                "Mois " + value("rmonth", 1, "mm"),
+                "Année " + value("ryear", 1, "mm")
+            )
+            Section.VENT -> listOf(
+                "Vent moyen " + mainValue("wind", windShown, 1, "km/h"),
+                "Direction " + directionText("dir", dirShown),
+                "Rafale " + value("gust", 1, "km/h"),
+                "Rafale maximale du jour " + value("maxgust", 1, "km/h"),
+                "Direction dix minutes " + directionText("dir10", state?.data?.valeur("dir10")?.toFloat() ?: 0f),
+                "Refroidissement " + value("chill", 1, "°C")
+            )
+            Section.PRESSION -> listOf(
+                "Pression au niveau de la mer " + mainValue("prel", pressureShown, 1, "hPa"),
+                "Pression absolue " + value("pabs", 1, "hPa")
+            )
+            Section.SOLEIL -> listOf(
+                "Indice UV " + mainValue("uv", uvShown, 1, ""),
+                "Rayonnement " + value("rad", 1, "W/m²"),
+                "Luminosité " + value("lux", 0, "lx")
+            )
+        }
+        val maj = state?.data?.maj ?: "en attente de mesures"
+        return parties.joinToString(". ") + ". Dernière mise à jour : " + maj
     }
 
     override fun onAttachedToWindow() {
@@ -155,7 +188,14 @@ class MeteoCanvasView @JvmOverloads constructor(
     override fun onMeasure(widthMeasureSpec: Int, heightMeasureSpec: Int) {
         val desiredWidth = dp(360f).toInt()
         val width = resolveSize(desiredWidth, widthMeasureSpec)
-        val desiredHeight = (width * 640f / 360f).toInt()
+        val designHeight = when (section) {
+            Section.TEMPERATURE -> 490f
+            Section.PLUIE -> 560f
+            Section.VENT -> 510f
+            Section.PRESSION -> 500f
+            Section.SOLEIL -> 420f
+        }
+        val desiredHeight = (width * designHeight / 360f).toInt()
         setMeasuredDimension(width, resolveSize(desiredHeight, heightMeasureSpec))
     }
 
@@ -169,140 +209,140 @@ class MeteoCanvasView @JvmOverloads constructor(
             Section.PLUIE -> drawRain(canvas)
             Section.VENT -> drawWind(canvas)
             Section.PRESSION -> drawPressure(canvas)
-            Section.SOLEIL -> drawSun(canvas)
+            Section.SOLEIL -> drawSunSection(canvas)
         }
         canvas.restore()
     }
 
     private fun drawTemperature(canvas: Canvas) {
-        title(canvas, "Température + Humidité")
-        card(canvas, 16f, 45f, 344f, 210f, orange)
-        text(canvas, "Température", 32f, 74f, 13f, mutedText)
-        text(canvas, format(tempShown, 1, "°C"), 32f, 126f, 32f, orange, bold = true)
-        drawThermometer(canvas, 300f, 78f, tempShown)
+        card(canvas, 16f, 16f, 344f, 170f)
+        text(canvas, "Température", 32f, 46f, 13f, cMuted)
+        valueUnit(canvas, "temp", tempShown, 1, "°C", 32f, 106f, 44f, cTemp)
+        text(canvas, "Ressenti · " + value("feels", 1, "°C"), 32f, 144f, 14f, cText)
+        drawThermometer(canvas, 300f, 34f, tempShown)
 
-        card(canvas, 16f, 225f, 344f, 365f, blue)
-        text(canvas, "Humidité relative", 32f, 254f, 13f, mutedText)
-        text(canvas, format(humShown, 0, "%"), 32f, 306f, 32f, blue, bold = true)
-        drawDrop(canvas, 295f, 285f)
+        card(canvas, 16f, 184f, 344f, 338f)
+        text(canvas, "Humidité relative", 32f, 214f, 13f, cMuted)
+        valueUnit(canvas, "hum", humShown, 0, "%", 32f, 274f, 44f, cRain)
+        text(canvas, "Point de rosée · " + value("dew", 1, "°C"), 32f, 312f, 14f, cText)
+        drawDrop(canvas, 295f, 238f)
 
-        smallCard(canvas, 16f, 380f, 112f, 465f, "Ressenti", value("feels", 1, "°C"), orange)
-        smallCard(canvas, 124f, 380f, 228f, 465f, "Point de rosée", value("dew", 1, "°C"), blue)
-        smallCard(canvas, 240f, 380f, 344f, 465f, "VPD", value("vpd", 2, "hPa"), green)
-        timestamp(canvas, 610f)
+        smallCard(canvas, 16f, 352f, 122f, 432f, "Ressenti", value("feels", 1, "°C"), cTemp)
+        smallCard(canvas, 133f, 352f, 239f, 432f, "Point de rosée", value("dew", 1, "°C"), cRain)
+        smallCard(canvas, 250f, 352f, 344f, 432f, "VPD", value("vpd", 2, "hPa"), cWind)
+        timestamp(canvas, 466f)
     }
 
     private fun drawRain(canvas: Canvas) {
-        title(canvas, "Pluie")
-        card(canvas, 16f, 45f, 344f, 205f, blue)
-        text(canvas, "Intensité actuelle", 32f, 74f, 13f, mutedText)
-        text(canvas, value("rrate", 1, "mm/h"), 32f, 120f, 27f, blue, bold = true)
-        text(canvas, "Épisode · ${value("revent", 1, "mm")}", 32f, 158f, 13f, primaryText)
+        card(canvas, 16f, 16f, 344f, 176f)
+        text(canvas, "Intensité actuelle", 32f, 46f, 13f, cMuted)
+        valueUnit(canvas, "rrate", state?.data?.valeur("rrate")?.toFloat() ?: 0f, 1, "mm/h", 32f, 100f, 36f, cRain)
+        text(canvas, "Épisode · " + value("revent", 1, "mm"), 32f, 142f, 14f, cText)
         val raining = (state?.data?.valeur("rrate")?.toFloat() ?: 0f) > 0f
-        drawCloud(canvas, 275f, 88f, raining)
+        drawCloud(canvas, 262f, 62f, raining)
 
-        card(canvas, 16f, 220f, 344f, 345f, blue)
-        text(canvas, "Aujourd’hui", 32f, 249f, 13f, mutedText)
-        text(canvas, value("rday", 1, "mm"), 32f, 295f, 28f, blue, bold = true)
+        card(canvas, 16f, 190f, 344f, 330f)
+        text(canvas, "Aujourd’hui", 32f, 220f, 13f, cMuted)
+        valueUnit(canvas, "rday", state?.data?.valeur("rday")?.toFloat() ?: 0f, 1, "mm", 32f, 272f, 36f, cRain)
         val rainDay = state?.data?.valeur("rday")?.toFloat() ?: 0f
-        drawGauge(canvas, 290f, 238f, 320f, 326f, rainDay / max(10f, rainDay), blue)
+        drawRainGauge(canvas, 32f, 292f, 328f, rainDay / 100f)
+        text(canvas, "0", 32f, 322f, 10f, cMuted)
+        text(canvas, "50", 180f, 322f, 10f, cMuted, Paint.Align.CENTER)
+        text(canvas, "100 mm", 328f, 322f, 10f, cMuted, Paint.Align.RIGHT)
 
         val items = listOf(
-            Triple("Épisode", value("revent", 1, "mm"), "1 heure"),
-            Triple("1 heure", value("rhour", 1, "mm"), "24 heures"),
-            Triple("24 heures", value("r24", 1, "mm"), "Semaine"),
-            Triple("Semaine", value("rweek", 1, "mm"), "Mois"),
-            Triple("Mois", value("rmonth", 1, "mm"), "Année"),
-            Triple("Année", value("ryear", 1, "mm"), "")
+            "Épisode" to value("revent", 1, "mm"),
+            "1 heure" to value("rhour", 1, "mm"),
+            "24 heures" to value("r24", 1, "mm"),
+            "Semaine" to value("rweek", 1, "mm"),
+            "Mois" to value("rmonth", 1, "mm"),
+            "Année" to value("ryear", 1, "mm")
         )
-        items.forEachIndexed { index, item ->
-            gridCard(canvas, index, item.first, item.second, blue)
-        }
-        timestamp(canvas, 610f)
+        items.forEachIndexed { index, item -> gridCard(canvas, index, item.first, item.second, cRain) }
+        timestamp(canvas, 538f)
     }
 
     private fun drawWind(canvas: Canvas) {
-        title(canvas, "Vent")
-        card(canvas, 16f, 45f, 344f, 205f, green)
-        text(canvas, "Vent moyen", 32f, 74f, 13f, mutedText)
-        text(canvas, format(windShown, 1, "km/h"), 32f, 122f, 28f, green, bold = true)
-        text(canvas, "Direction · ${cardinal(dirShown)}", 32f, 160f, 14f, primaryText)
-        drawTurbine(canvas, 285f, 112f, windShown)
+        card(canvas, 16f, 16f, 344f, 176f)
+        text(canvas, "Vent moyen", 32f, 46f, 13f, cMuted)
+        valueUnit(canvas, "wind", windShown, 1, "km/h", 32f, 100f, 36f, cWind)
+        text(canvas, "Direction · " + directionText("dir", dirShown), 32f, 142f, 14f, cText)
+        drawTurbine(canvas, 285f, 66f, windShown)
 
-        card(canvas, 16f, 220f, 344f, 350f, green)
-        drawCompass(canvas, 88f, 285f, dirShown)
-        text(canvas, "Rafale", 160f, 252f, 12f, mutedText)
-        text(canvas, value("gust", 1, "km/h"), 160f, 280f, 19f, green, bold = true)
-        text(canvas, "Max. jour", 160f, 312f, 12f, mutedText)
-        text(canvas, value("maxgust", 1, "km/h"), 160f, 337f, 16f, primaryText, bold = true)
+        card(canvas, 16f, 190f, 344f, 360f)
+        drawCompass(canvas, 88f, 275f, dirShown)
+        text(canvas, "Rafale", 160f, 232f, 12f, cMuted)
+        valueUnit(canvas, "gust", state?.data?.valeur("gust")?.toFloat() ?: 0f, 1, "km/h", 160f, 264f, 26f, cWind)
+        text(canvas, "Max. jour", 160f, 302f, 12f, cMuted)
+        valueUnit(canvas, "maxgust", state?.data?.valeur("maxgust")?.toFloat() ?: 0f, 1, "km/h", 160f, 332f, 20f, cText)
 
-        smallCard(canvas, 16f, 365f, 172f, 450f, "Direction 10 min", cardinal(state?.data?.valeur("dir10")?.toFloat() ?: 0f), green)
-        smallCard(canvas, 184f, 365f, 344f, 450f, "Refroidissement", value("chill", 1, "°C"), blue)
-        timestamp(canvas, 610f)
+        smallCard(canvas, 16f, 374f, 172f, 454f, "Direction 10 min", directionText("dir10", state?.data?.valeur("dir10")?.toFloat() ?: 0f), cWind)
+        smallCard(canvas, 184f, 374f, 344f, 454f, "Refroidissement", value("chill", 1, "°C"), cRain)
+        timestamp(canvas, 488f)
     }
 
     private fun drawPressure(canvas: Canvas) {
-        title(canvas, "Pression atmosphérique")
-        card(canvas, 16f, 45f, 344f, 285f, purple)
-        text(canvas, "Pression au niveau de la mer", 180f, 75f, 13f, mutedText, Paint.Align.CENTER)
-        val ratio = clamp((pressureShown - 960f) / 100f, 0f, 1f)
-        val arc = RectF(dp(65f), dp(90f), dp(295f), dp(320f))
-        strokePaint.color = withAlpha(purple, 45)
-        strokePaint.strokeWidth = dp(10f)
+        card(canvas, 16f, 16f, 344f, 330f)
+        text(canvas, "Pression au niveau de la mer", 180f, 46f, 13f, cMuted, Paint.Align.CENTER)
+        val ratio = Formatters.clamp((pressureShown - 960f) / 100f, 0f, 1f)
+        val arc = RectF(dp(65f), dp(80f), dp(295f), dp(310f))
+        strokePaint.color = withAlpha(cPress, 45)
+        strokePaint.strokeWidth = dp(12f)
         canvas.drawArc(arc, 180f, 180f, false, strokePaint)
-        strokePaint.color = purple
+        strokePaint.color = cPress
         canvas.drawArc(arc, 180f, 180f * ratio, false, strokePaint)
         val angle = Math.toRadians((180f + 180f * ratio).toDouble())
         val cx = dp(180f)
-        val cy = dp(205f)
+        val cy = dp(195f)
         strokePaint.strokeWidth = dp(3f)
         canvas.drawLine(cx, cy, (cx + cos(angle) * dp(82f)).toFloat(), (cy + sin(angle) * dp(82f)).toFloat(), strokePaint)
-        fillPaint.color = purple
+        fillPaint.color = cPress
         canvas.drawCircle(cx, cy, dp(6f), fillPaint)
-        text(canvas, format(pressureShown, 1, "hPa"), 180f, 260f, 26f, purple, Paint.Align.CENTER, true)
+        text(canvas, "960", 62f, 326f, 10f, cMuted)
+        text(canvas, "1010", 180f, 72f, 10f, cMuted, Paint.Align.CENTER)
+        text(canvas, "1060", 298f, 326f, 10f, cMuted, Paint.Align.RIGHT)
+        text(canvas, mainValue("prel", pressureShown, 1, "hPa"), 180f, 292f, 30f, cPress, Paint.Align.CENTER, true)
 
-        card(canvas, 16f, 300f, 344f, 395f, purple)
-        text(canvas, "Pression absolue", 32f, 329f, 13f, mutedText)
-        text(canvas, value("pabs", 1, "hPa"), 32f, 372f, 25f, purple, bold = true)
-        timestamp(canvas, 610f)
+        card(canvas, 16f, 344f, 344f, 440f)
+        text(canvas, "Pression absolue (station)", 32f, 374f, 13f, cMuted)
+        valueUnit(canvas, "pabs", state?.data?.valeur("pabs")?.toFloat() ?: 0f, 1, "hPa", 32f, 422f, 30f, cPress)
+        timestamp(canvas, 474f)
     }
 
-    private fun drawSun(canvas: Canvas) {
-        title(canvas, "Soleil + UV")
-        card(canvas, 16f, 45f, 344f, 230f, orange)
-        text(canvas, "Indice UV", 32f, 74f, 13f, mutedText)
-        text(canvas, format(uvShown, 1, ""), 32f, 126f, 34f, orange, bold = true)
-        text(canvas, uvLabel(uvShown), 32f, 158f, 14f, orange, bold = true)
+    private fun drawSunSection(canvas: Canvas) {
+        card(canvas, 16f, 16f, 344f, 260f)
+        text(canvas, "Indice UV", 32f, 46f, 13f, cMuted)
+        valueUnit(canvas, "uv", uvShown, 1, "", 32f, 106f, 44f, cSun)
+        if (state?.data?.capteurs?.get("uv")?.valeur != null) {
+            text(canvas, Formatters.uvLabel(uvShown), 32f, 142f, 15f, cSun, bold = true)
+        }
         if (uvShown <= 0f) {
-            drawMoon(canvas, 282f, 122f)
+            drawMoon(canvas, 282f, 90f)
         } else {
-            drawSun(canvas, 282f, 122f, uvShown)
+            drawSun(canvas, 282f, 90f, uvShown)
         }
 
         val active = uvShown.roundToInt().coerceIn(0, 11)
         for (i in 0 until 11) {
             val left = 28f + i * 28f
-            val color = when {
-                i >= active -> Color.GRAY
-                i < 2 -> green
-                else -> orange
-            }
-            fillPaint.color = withAlpha(color, if (i >= active) 35 else 190)
-            canvas.drawRoundRect(RectF(dp(left), dp(190f), dp(left + 23f), dp(201f)), dp(3f), dp(3f), fillPaint)
+            fillPaint.color = if (i < active) cSun else cSurfaceVariant
+            canvas.drawRoundRect(RectF(dp(left), dp(176f), dp(left + 23f), dp(188f)), dp(4f), dp(4f), fillPaint)
         }
+        text(canvas, "0", 28f, 210f, 10f, cMuted)
+        text(canvas, "11+", 328f, 210f, 10f, cMuted, Paint.Align.RIGHT)
 
-        smallCard(canvas, 16f, 245f, 172f, 340f, "Rayonnement", value("rad", 1, "W/m²"), orange)
-        smallCard(canvas, 184f, 245f, 344f, 340f, "Luminosité", value("lux", 0, "lx"), orange)
-        timestamp(canvas, 610f)
+        smallCard(canvas, 16f, 274f, 172f, 360f, "Rayonnement", value("rad", 1, "W/m²"), cSun)
+        smallCard(canvas, 184f, 274f, 344f, 360f, "Luminosité", value("lux", 0, "lx"), cSun)
+        timestamp(canvas, 394f)
     }
 
     private fun drawThermometer(canvas: Canvas, x: Float, y: Float, temperature: Float) {
-        val ratio = clamp((temperature + 10f) / 50f, 0f, 1f)
-        strokePaint.color = orange
+        val ratio = Formatters.clamp((temperature + 10f) / 50f, 0f, 1f)
+        strokePaint.color = cTemp
         strokePaint.strokeWidth = dp(2f)
         canvas.drawRoundRect(RectF(dp(x - 8f), dp(y), dp(x + 8f), dp(y + 92f)), dp(8f), dp(8f), strokePaint)
         val top = y + 92f - 82f * ratio
-        fillPaint.color = withAlpha(orange, 180)
+        fillPaint.color = withAlpha(cTemp, 180)
         canvas.drawRoundRect(RectF(dp(x - 4f), dp(top), dp(x + 4f), dp(y + 92f)), dp(4f), dp(4f), fillPaint)
         canvas.drawCircle(dp(x), dp(y + 103f), dp(14f), strokePaint)
         canvas.drawCircle(dp(x), dp(y + 103f), dp(9f), fillPaint)
@@ -315,18 +355,17 @@ class MeteoCanvasView @JvmOverloads constructor(
         path.cubicTo(dp(x - 24f), dp(y + 38f), dp(x + 24f), dp(y + 38f), dp(x + 24f), dp(y + 12f))
         path.cubicTo(dp(x + 24f), dp(y - 4f), dp(x), dp(y - 38f), dp(x), dp(y - 38f))
         path.close()
-        fillPaint.color = withAlpha(blue, 45)
-        strokePaint.color = blue
+        fillPaint.color = withAlpha(cRain, 45)
+        strokePaint.color = cRain
         strokePaint.strokeWidth = dp(2f)
         canvas.drawPath(path, fillPaint)
         canvas.drawPath(path, strokePaint)
-        strokePaint.strokeWidth = dp(2f)
         canvas.drawLine(dp(x - 15f), dp(y + 14f), dp(x + 15f), dp(y + 14f + (4f * sin(phase * 6.28f)).toFloat()), strokePaint)
     }
 
     private fun drawCloud(canvas: Canvas, x: Float, y: Float, raining: Boolean) {
-        fillPaint.color = withAlpha(blue, 35)
-        strokePaint.color = blue
+        fillPaint.color = withAlpha(cRain, 35)
+        strokePaint.color = cRain
         strokePaint.strokeWidth = dp(2f)
         canvas.drawCircle(dp(x), dp(y), dp(18f), fillPaint)
         canvas.drawCircle(dp(x + 25f), dp(y - 8f), dp(23f), fillPaint)
@@ -341,20 +380,21 @@ class MeteoCanvasView @JvmOverloads constructor(
         }
     }
 
-    private fun drawGauge(canvas: Canvas, left: Float, top: Float, right: Float, bottom: Float, ratioValue: Float, color: Int) {
-        val ratio = clamp(ratioValue, 0f, 1f)
-        strokePaint.color = color
-        strokePaint.strokeWidth = dp(2f)
-        canvas.drawRoundRect(RectF(dp(left), dp(top), dp(right), dp(bottom)), dp(6f), dp(6f), strokePaint)
+    private fun drawRainGauge(canvas: Canvas, left: Float, top: Float, right: Float, ratioValue: Float) {
+        val ratio = Formatters.clamp(ratioValue, 0f, 1f)
+        fillPaint.color = cSurfaceVariant
+        canvas.drawRoundRect(RectF(dp(left), dp(top), dp(right), dp(top + 10f)), dp(5f), dp(5f), fillPaint)
         if (ratio > 0f) {
-            val fillTop = bottom - (bottom - top) * ratio
-            fillPaint.color = withAlpha(color, 110)
-            canvas.drawRoundRect(RectF(dp(left + 5f), dp(fillTop), dp(right - 5f), dp(bottom - 5f)), dp(4f), dp(4f), fillPaint)
+            fillPaint.color = cRain
+            canvas.drawRoundRect(
+                RectF(dp(left), dp(top), dp(left + (right - left) * ratio), dp(top + 10f)),
+                dp(5f), dp(5f), fillPaint
+            )
         }
     }
 
     private fun drawTurbine(canvas: Canvas, x: Float, y: Float, wind: Float) {
-        strokePaint.color = green
+        strokePaint.color = cWind
         strokePaint.strokeWidth = dp(4f)
         canvas.drawLine(dp(x), dp(y + 12f), dp(x), dp(y + 72f), strokePaint)
         canvas.drawLine(dp(x - 14f), dp(y + 72f), dp(x + 14f), dp(y + 72f), strokePaint)
@@ -367,18 +407,18 @@ class MeteoCanvasView @JvmOverloads constructor(
             canvas.drawLine(dp(x), dp(y), dp((x + cos(a) * 42f).toFloat()), dp((y + sin(a) * 42f).toFloat()), strokePaint)
         }
         canvas.restore()
-        fillPaint.color = green
+        fillPaint.color = cWind
         canvas.drawCircle(dp(x), dp(y), dp(7f), fillPaint)
     }
 
     private fun drawCompass(canvas: Canvas, x: Float, y: Float, direction: Float) {
-        strokePaint.color = green
+        strokePaint.color = cWind
         strokePaint.strokeWidth = dp(2f)
         canvas.drawCircle(dp(x), dp(y), dp(48f), strokePaint)
-        text(canvas, "N", x, y - 54f, 10f, mutedText, Paint.Align.CENTER)
-        text(canvas, "S", x, y + 64f, 10f, mutedText, Paint.Align.CENTER)
-        text(canvas, "O", x - 58f, y + 4f, 10f, mutedText, Paint.Align.CENTER)
-        text(canvas, "E", x + 58f, y + 4f, 10f, mutedText, Paint.Align.CENTER)
+        text(canvas, "N", x, y - 54f, 10f, cMuted, Paint.Align.CENTER)
+        text(canvas, "S", x, y + 64f, 10f, cMuted, Paint.Align.CENTER)
+        text(canvas, "O", x - 58f, y + 4f, 10f, cMuted, Paint.Align.CENTER)
+        text(canvas, "E", x + 58f, y + 4f, 10f, cMuted, Paint.Align.CENTER)
         canvas.save()
         canvas.rotate(direction, dp(x), dp(y))
         val path = Path()
@@ -387,7 +427,7 @@ class MeteoCanvasView @JvmOverloads constructor(
         path.lineTo(dp(x), dp(y - 7f))
         path.lineTo(dp(x - 8f), dp(y))
         path.close()
-        fillPaint.color = green
+        fillPaint.color = cWind
         canvas.drawPath(path, fillPaint)
         canvas.restore()
     }
@@ -398,24 +438,24 @@ class MeteoCanvasView @JvmOverloads constructor(
         val cutout = Path()
         cutout.addCircle(dp(x + 14f), dp(y - 9f), dp(27f), Path.Direction.CW)
         moon.op(cutout, Path.Op.DIFFERENCE)
-        fillPaint.color = withAlpha(blue, 190)
+        fillPaint.color = withAlpha(cRain, 190)
         canvas.drawPath(moon, fillPaint)
 
-        fillPaint.color = withAlpha(orange, 180)
+        fillPaint.color = withAlpha(cSun, 180)
         canvas.drawCircle(dp(x - 45f), dp(y - 28f), dp(2f), fillPaint)
         canvas.drawCircle(dp(x + 38f), dp(y - 35f), dp(2.5f), fillPaint)
         canvas.drawCircle(dp(x + 48f), dp(y + 18f), dp(2f), fillPaint)
     }
 
     private fun drawSun(canvas: Canvas, x: Float, y: Float, uv: Float) {
-        val intensity = clamp(uv / 11f, 0.15f, 1f)
-        fillPaint.color = withAlpha(orange, (45 + 150 * intensity).toInt())
+        val intensity = Formatters.clamp(uv / 11f, 0.15f, 1f)
+        fillPaint.color = withAlpha(cSun, (45 + 150 * intensity).toInt())
         canvas.drawCircle(dp(x), dp(y), dp(31f), fillPaint)
-        fillPaint.color = withAlpha(orange, 220)
+        fillPaint.color = withAlpha(cSun, 220)
         canvas.drawCircle(dp(x), dp(y), dp(19f), fillPaint)
         canvas.save()
         canvas.rotate(phase * 360f, dp(x), dp(y))
-        strokePaint.color = orange
+        strokePaint.color = cSun
         strokePaint.strokeWidth = dp(3f)
         for (i in 0 until 8) {
             val angle = Math.toRadians((i * 45).toDouble())
@@ -429,37 +469,72 @@ class MeteoCanvasView @JvmOverloads constructor(
     }
 
     private fun smallCard(canvas: Canvas, left: Float, top: Float, right: Float, bottom: Float, label: String, valueText: String, color: Int) {
-        card(canvas, left, top, right, bottom, color)
+        card(canvas, left, top, right, bottom)
         val center = (left + right) / 2f
-        text(canvas, label, center, top + 25f, 11f, mutedText, Paint.Align.CENTER)
-        text(canvas, valueText, center, top + 59f, 16f, color, Paint.Align.CENTER, true)
+        text(canvas, label, center, top + 26f, 11f, cMuted, Paint.Align.CENTER)
+        val size = if (valueText.length > 12) 13f else 19f
+        text(canvas, valueText, center, top + 60f, size, color, Paint.Align.CENTER, true)
     }
 
     private fun gridCard(canvas: Canvas, index: Int, label: String, valueText: String, color: Int) {
         val column = index % 3
         val row = index / 3
         val left = 16f + column * 110f
-        val top = 360f + row * 80f
-        smallCard(canvas, left, top, left + 104f, top + 70f, label, valueText, color)
+        val top = 344f + row * 86f
+        smallCard(canvas, left, top, left + 104f, top + 74f, label, valueText, color)
     }
 
-    private fun card(canvas: Canvas, left: Float, top: Float, right: Float, bottom: Float, color: Int) {
+    private fun card(canvas: Canvas, left: Float, top: Float, right: Float, bottom: Float) {
         val rect = RectF(dp(left), dp(top), dp(right), dp(bottom))
-        fillPaint.color = withAlpha(color, 22)
-        canvas.drawRoundRect(rect, dp(14f), dp(14f), fillPaint)
-        strokePaint.color = withAlpha(color, 150)
-        strokePaint.strokeWidth = dp(1.3f)
-        canvas.drawRoundRect(rect, dp(14f), dp(14f), strokePaint)
-    }
-
-    private fun title(canvas: Canvas, valueText: String) {
-        text(canvas, valueText, 20f, 29f, 18f, primaryText, bold = true)
+        fillPaint.color = cSurface
+        canvas.drawRoundRect(rect, dp(20f), dp(20f), fillPaint)
+        strokePaint.color = cBorder
+        strokePaint.strokeWidth = dp(1f)
+        canvas.drawRoundRect(rect, dp(20f), dp(20f), strokePaint)
     }
 
     private fun timestamp(canvas: Canvas, y: Float) {
         val data = state?.data
-        val prefix = if (state?.fromCache == true) "Cache · " else "Mis à jour · "
-        text(canvas, prefix + (data?.maj ?: "en attente"), 180f, y, 11f, mutedText, Paint.Align.CENTER)
+        val prefix = when {
+            state?.stale == true -> "Périmé · "
+            state?.fromCache == true -> "Cache · "
+            else -> "Mis à jour · "
+        }
+        text(canvas, prefix + (data?.maj ?: "en attente"), 180f, y, 12f, cMuted, Paint.Align.CENTER)
+    }
+
+    private fun valueUnit(canvas: Canvas, cle: String, shown: Float, decimals: Int, unit: String, x: Float, y: Float, size: Float, color: Int) {
+        val data = state?.data
+        val present = data?.capteurs?.get(cle)?.valeur != null
+        if (!present) {
+            text(canvas, data?.let { context.getString(R.string.indisponible) } ?: "—", x, y, 18f, cMuted, bold = true)
+            return
+        }
+        val valueText = Formatters.format(shown, decimals, "")
+        text(canvas, valueText, x, y, size, color, bold = true)
+        if (unit.isNotEmpty()) {
+            val widthDp = textPaint.measureText(valueText) / (density * fontScale)
+            text(canvas, unit, x + widthDp + 6f, y, size * 0.45f, cMuted)
+        }
+    }
+
+    private fun mainValue(cle: String, shown: Float, decimals: Int, unit: String): String {
+        val data = state?.data ?: return "—"
+        val v = data.capteurs[cle]?.valeur ?: return context.getString(R.string.indisponible)
+        return Formatters.format(shown, decimals, unit)
+    }
+
+    private fun directionText(cle: String, shown: Float): String {
+        val data = state?.data ?: return "—"
+        val v = data.capteurs[cle]?.valeur ?: return context.getString(R.string.indisponible)
+        return Formatters.cardinal(shown)
+    }
+
+    private fun value(cle: String, decimals: Int, unit: String): String {
+        val data = state?.data ?: return "—"
+        val capteur = data.capteurs[cle] ?: return context.getString(R.string.indisponible)
+        val v = capteur.valeur ?: return context.getString(R.string.indisponible)
+        return Formatters.format(v.toFloat(), decimals, unit)
     }
 
     private fun text(
@@ -473,39 +548,11 @@ class MeteoCanvasView @JvmOverloads constructor(
         bold: Boolean = false
     ) {
         textPaint.color = color
-        textPaint.textSize = size * scaledDensity
+        textPaint.textSize = size * density * fontScale
         textPaint.textAlign = align
         textPaint.isFakeBoldText = bold
         canvas.drawText(valueText, dp(x), dp(y), textPaint)
     }
-
-    private fun value(cle: String, decimals: Int, unit: String): String {
-        val valeur = state?.data?.valeur(cle) ?: return "—"
-        return format(valeur.toFloat(), decimals, unit)
-    }
-
-    private fun format(valeur: Float, decimals: Int, unit: String): String {
-        val nombre = String.format(Locale.FRANCE, "%.${decimals}f", valeur)
-        return if (unit.isEmpty()) nombre else "$nombre $unit"
-    }
-
-    private fun cardinal(degrees: Float): String {
-        val points = arrayOf("N", "NNE", "NE", "ENE", "E", "ESE", "SE", "SSE", "S", "SSO", "SO", "OSO", "O", "ONO", "NO", "NNO")
-        val normalized = ((degrees % 360f) + 360f) % 360f
-        return points[(normalized / 22.5f).roundToInt() % 16] + " · " + normalized.roundToInt() + "°"
-    }
-
-    private fun uvLabel(uv: Float): String = when {
-        uv <= 2f -> "Faible"
-        uv <= 5f -> "Modéré"
-        uv <= 7f -> "Élevé"
-        uv <= 10f -> "Très élevé"
-        else -> "Extrême"
-    }
-
-    private fun clamp(value: Float, minValue: Float, maxValue: Float): Float = max(minValue, min(maxValue, value))
-
-    private fun lerp(start: Float, end: Float, fraction: Float): Float = start + (end - start) * fraction
 
     private fun withAlpha(color: Int, alpha: Int): Int = Color.argb(alpha, Color.red(color), Color.green(color), Color.blue(color))
 
