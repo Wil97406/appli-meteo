@@ -57,6 +57,8 @@ Le workflow `.github/workflows/apk.yml` installe le SDK Android 36, Java 17 et G
 
 Sans secrets de signature, il produit l'artefact de debug `appli-meteo-debug-apk`. Avec les secrets, il produit aussi l'APK release signé `appli-meteo-apk`.
 
+Pour cet usage privé non distribué, **l'APK debug suffit et la release signée est optionnelle**. Les secrets ne seront nécessaires que pour une distribution ou des mises à jour signées souhaitées plus tard.
+
 Le workflow utilise `setup-gradle`, comme les applications Énergie et Trajets. Un Gradle Wrapper pourra être ajouté lors d'une prochaine ouverture du projet dans Android Studio.
 
 ### Secrets GitHub requis pour la release
