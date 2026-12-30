@@ -339,9 +339,11 @@ class MeteoCanvasView @JvmOverloads constructor(
         strokePaint.color = color
         strokePaint.strokeWidth = dp(2f)
         canvas.drawRoundRect(RectF(dp(left), dp(top), dp(right), dp(bottom)), dp(6f), dp(6f), strokePaint)
-        val fillTop = bottom - (bottom - top) * ratio
-        fillPaint.color = withAlpha(color, 110)
-        canvas.drawRoundRect(RectF(dp(left + 5f), dp(fillTop), dp(right - 5f), dp(bottom - 5f)), dp(4f), dp(4f), fillPaint)
+        if (ratio > 0f) {
+            val fillTop = bottom - (bottom - top) * ratio
+            fillPaint.color = withAlpha(color, 110)
+            canvas.drawRoundRect(RectF(dp(left + 5f), dp(fillTop), dp(right - 5f), dp(bottom - 5f)), dp(4f), dp(4f), fillPaint)
+        }
     }
 
     private fun drawTurbine(canvas: Canvas, x: Float, y: Float, wind: Float) {
