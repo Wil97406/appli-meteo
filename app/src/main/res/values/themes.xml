@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <style name="Theme.Meteo" parent="Theme.Material3.DayNight.NoActionBar">
+        <item name="colorPrimary">@color/meteo_primary</item>
+        <item name="colorOnPrimary">@color/meteo_text</item>
+        <item name="colorSecondary">@color/meteo_accent</item>
+        <item name="colorOnSecondary">@color/meteo_primary</item>
+        <item name="android:fontFamily">sans</item>
+        <item name="android:windowLightStatusBar">false</item>
+    </style>
+</resources>

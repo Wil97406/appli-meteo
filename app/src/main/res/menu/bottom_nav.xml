@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="utf-8"?>
+<menu xmlns:android="http://schemas.android.com/apk/res/android">
+    <item
+        android:id="@+id/section_temp"
+        android:icon="@drawable/ic_temp"
+        android:title="@string/section_temp" />
+    <item
+        android:id="@+id/section_rain"
+        android:icon="@drawable/ic_rain"
+        android:title="@string/section_rain" />
+    <item
+        android:id="@+id/section_wind"
+        android:icon="@drawable/ic_wind"
+        android:title="@string/section_wind" />
+    <item
+        android:id="@+id/section_pressure"
+        android:icon="@drawable/ic_pressure"
+        android:title="@string/section_pressure" />
+    <item
+        android:id="@+id/section_sun"
+        android:icon="@drawable/ic_sun"
+        android:title="@string/section_sun" />
+</menu>

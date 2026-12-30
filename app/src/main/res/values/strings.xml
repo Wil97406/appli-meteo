@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">Météo Castellar</string>
+    <string name="section_temp">Temp.</string>
+    <string name="section_rain">Pluie</string>
+    <string name="section_wind">Vent</string>
+    <string name="section_pressure">Pression</string>
+    <string name="section_sun">Soleil</string>
+    <string name="settings">Paramètres</string>
+    <string name="login_title">Connexion à Météo Castellar</string>
+    <string name="login_id">Identifiant API mobile</string>
+    <string name="login_password">Mot de passe API mobile</string>
+    <string name="login_button">Se connecter</string>
+    <string name="logout">Se déconnecter</string>
+    <string name="test_connection">Tester la connexion</string>
+    <string name="theme_title">Thème</string>
+    <string name="theme_auto">Suivre le système</string>
+    <string name="theme_light">Clair</string>
+    <string name="theme_dark">Sombre</string>
+    <string name="animations_title">Animations activées</string>
+    <string name="version">Version</string>
+</resources>
