@@ -22,10 +22,15 @@ import kotlinx.coroutines.withContext
 data class UiState(
     val data: MeteoData? = null,
     val loading: Boolean = false,
-    val error: String? = null,
+    val errorVent: String? = null,
+    val errorAutres: String? = null,
     val fromCache: Boolean = false,
-    val cacheTime: Long? = null
-)
+    val cacheTime: Long? = null,
+    val stale: Boolean = false
+) {
+    val error: String?
+        get() = listOfNotNull(errorVent, errorAutres).joinToString(" · ").ifBlank { null }
+}
 
 class MainViewModel(application: Application) : AndroidViewModel(application) {
     private val _state = MutableStateFlow(UiState())
@@ -33,12 +38,18 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
 
     private var ventJob: Job? = null
     private var autresJob: Job? = null
+    private var surveillanceJob: Job? = null
     private val ventMutex = Mutex()
     private val autresMutex = Mutex()
 
     init {
         Prefs.readCache(getApplication())?.let { (data, timestamp) ->
-            _state.value = UiState(data = data, fromCache = true, cacheTime = timestamp)
+            _state.value = UiState(
+                data = data,
+                fromCache = true,
+                cacheTime = timestamp,
+                stale = Fusion.estPerime(timestamp, System.currentTimeMillis())
+            )
         }
     }
 
@@ -59,73 +70,86 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
                 }
             }
         }
-    }
-
-    fun stopRefresh() {
-        ventJob?.cancel()
-        autresJob?.cancel()
-        ventJob = null
-        autresJob = null
-    }
-
-    fun refreshManual() {
-        viewModelScope.launch {
-            coroutineScope {
-                listOf(
-                    async { refreshGroup("vent", manual = true) },
-                    async { refreshGroup("autres", manual = true) }
-                ).awaitAll()
+        if (surveillanceJob?.isActive != true) {
+            surveillanceJob = viewModelScope.launch {
+                while (isActive) {
+                    delay(30_000)
+                    verifierPeremption()
+                }
             }
         }
     }
 
-    private suspend fun refreshGroup(groupe: String, manual: Boolean = false) {
+    fun stopRefresh() {
+        ventJob?.cancel()
+        ventJob = null
+        autresJob?.cancel()
+        autresJob = null
+        surveillanceJob?.cancel()
+        surveillanceJob = null
+    }
+
+    fun refreshManual() {
+        viewModelScope.launch {
+            _state.update { it.copy(loading = true, errorVent = null, errorAutres = null) }
+            coroutineScope {
+                listOf(
+                    async { refreshGroup("vent") },
+                    async { refreshGroup("autres") }
+                ).awaitAll()
+            }
+            _state.update { it.copy(loading = false) }
+        }
+    }
+
+    private fun verifierPeremption() {
+        _state.update {
+            val perime = it.cacheTime?.let { t -> Fusion.estPerime(t, System.currentTimeMillis()) } == true
+            if (perime != it.stale) it.copy(stale = perime) else it
+        }
+    }
+
+    private suspend fun refreshGroup(groupe: String) {
         val mutex = if (groupe == "vent") ventMutex else autresMutex
         if (mutex.isLocked) return
 
         mutex.withLock {
             val credentials = Prefs.credentials(getApplication())
             if (credentials == null) {
-                _state.update { it.copy(loading = false, error = "Identifiants absents") }
+                _state.update {
+                    it.copy(loading = false, errorVent = "Identifiants absents", errorAutres = "Identifiants absents")
+                }
                 return@withLock
             }
-            if (manual) _state.update { it.copy(loading = true, error = null) }
-
             try {
                 val response = withContext(Dispatchers.IO) {
                     Api.fetch(groupe, credentials.first, credentials.second)
                 }
-                fusionner(response)
+                fusionner(response, groupe)
             } catch (e: Exception) {
+                val message = Errors.messageErreur(e)
                 _state.update {
-                    it.copy(loading = false, error = messageErreur(e))
+                    if (groupe == "vent") it.copy(loading = false, errorVent = message)
+                    else it.copy(loading = false, errorAutres = message)
                 }
             }
         }
     }
 
-    private fun fusionner(response: ApiResponse) {
-        val actuel = _state.value.data
-        val fusion = response.data.copy(
-            capteurs = actuel?.capteurs.orEmpty() + response.data.capteurs,
-            manquants = (actuel?.manquants.orEmpty() + response.data.manquants).distinct()
-        )
+    private fun fusionner(response: ApiResponse, groupe: String) {
+        val fusion = Fusion.fusionner(_state.value.data, response.data)
+        val maintenant = System.currentTimeMillis()
         Prefs.saveCache(getApplication(), fusion.toJson())
-        _state.value = UiState(
-            data = fusion,
-            loading = false,
-            error = null,
-            fromCache = false,
-            cacheTime = System.currentTimeMillis()
-        )
-    }
-
-    private fun messageErreur(e: Exception): String = when (e) {
-        is ApiException -> when (e.code) {
-            401 -> "Identifiants refusés"
-            429 -> "Trop de tentatives, réessayez plus tard"
-            else -> "Serveur indisponible (${e.code})"
+        _state.update {
+            it.copy(
+                data = fusion,
+                loading = false,
+                fromCache = false,
+                cacheTime = maintenant,
+                stale = false,
+                errorVent = if (groupe == "vent") null else it.errorVent,
+                errorAutres = if (groupe == "autres") null else it.errorAutres
+            )
         }
-        else -> "Réseau indisponible"
     }
 }

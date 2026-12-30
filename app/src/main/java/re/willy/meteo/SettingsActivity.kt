@@ -5,6 +5,9 @@ import android.os.Bundle
 import android.view.View
 import androidx.appcompat.app.AppCompatActivity
 import androidx.appcompat.app.AppCompatDelegate
+import androidx.core.view.ViewCompat
+import androidx.core.view.WindowCompat
+import androidx.core.view.WindowInsetsCompat
 import androidx.lifecycle.lifecycleScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
@@ -17,8 +20,14 @@ class SettingsActivity : AppCompatActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         AppCompatDelegate.setDefaultNightMode(Prefs.themeMode(this))
         super.onCreate(savedInstanceState)
+        WindowCompat.setDecorFitsSystemWindows(window, false)
         binding = ActivitySettingsBinding.inflate(layoutInflater)
         setContentView(binding.root)
+        ViewCompat.setOnApplyWindowInsetsListener(binding.root) { vue, insets ->
+            val barres = insets.getInsets(WindowInsetsCompat.Type.systemBars())
+            vue.setPadding(barres.left, barres.top, barres.right, barres.bottom)
+            insets
+        }
 
         when (Prefs.themeMode(this)) {
             AppCompatDelegate.MODE_NIGHT_NO -> binding.themeLight.isChecked = true
@@ -35,15 +44,17 @@ class SettingsActivity : AppCompatActivity() {
             }
             Prefs.setThemeMode(this, mode)
             AppCompatDelegate.setDefaultNightMode(mode)
+            setResult(RESULT_OK)
         }
         binding.animationsCheckbox.setOnCheckedChangeListener { _, checked ->
             Prefs.setAnimationsEnabled(this, checked)
+            setResult(RESULT_OK)
         }
         binding.btnTest.setOnClickListener { testerConnexion() }
         binding.btnLogout.setOnClickListener { deconnexion() }
 
         val version = packageManager.getPackageInfo(packageName, 0).versionName
-        binding.version.text = "${getString(R.string.version)} $version"
+        binding.version.text = getString(R.string.version) + " " + version
     }
 
     private fun testerConnexion() {
@@ -62,7 +73,7 @@ class SettingsActivity : AppCompatActivity() {
                 binding.settingsStatus.text = "Connexion réussie"
             } catch (e: Exception) {
                 binding.settingsStatus.text = when (e) {
-                    is ApiException -> "Échec de connexion (${e.code})"
+                    is ApiException -> "Échec de connexion (" + e.code + ")"
                     else -> "Réseau indisponible"
                 }
             } finally {

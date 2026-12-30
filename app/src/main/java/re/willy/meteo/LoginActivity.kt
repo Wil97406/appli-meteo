@@ -5,6 +5,9 @@ import android.os.Bundle
 import android.view.View
 import androidx.appcompat.app.AppCompatActivity
 import androidx.appcompat.app.AppCompatDelegate
+import androidx.core.view.ViewCompat
+import androidx.core.view.WindowCompat
+import androidx.core.view.WindowInsetsCompat
 import androidx.lifecycle.lifecycleScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
@@ -17,8 +20,14 @@ class LoginActivity : AppCompatActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         AppCompatDelegate.setDefaultNightMode(Prefs.themeMode(this))
         super.onCreate(savedInstanceState)
+        WindowCompat.setDecorFitsSystemWindows(window, false)
         binding = ActivityLoginBinding.inflate(layoutInflater)
         setContentView(binding.root)
+        ViewCompat.setOnApplyWindowInsetsListener(binding.root) { vue, insets ->
+            val barres = insets.getInsets(WindowInsetsCompat.Type.systemBars())
+            vue.setPadding(barres.left, barres.top, barres.right, barres.bottom)
+            insets
+        }
 
         if (Prefs.hasCredentials(this)) {
             ouvrirApplication()
@@ -45,14 +54,7 @@ class LoginActivity : AppCompatActivity() {
                 Prefs.saveCredentials(this@LoginActivity, id, mdp)
                 ouvrirApplication()
             } catch (e: Exception) {
-                binding.erreur.text = when (e) {
-                    is ApiException -> when (e.code) {
-                        401 -> "Identifiants refusés"
-                        429 -> "Trop de tentatives, réessayez plus tard"
-                        else -> "Serveur indisponible (${e.code})"
-                    }
-                    else -> "Réseau indisponible"
-                }
+                binding.erreur.text = Errors.messageErreur(e)
             } finally {
                 if (!isFinishing) {
                     binding.btnConnexion.isEnabled = true

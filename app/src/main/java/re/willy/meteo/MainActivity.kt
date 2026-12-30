@@ -6,6 +6,9 @@ import androidx.activity.result.contract.ActivityResultContracts
 import androidx.activity.viewModels
 import androidx.appcompat.app.AppCompatActivity
 import androidx.appcompat.app.AppCompatDelegate
+import androidx.core.view.ViewCompat
+import androidx.core.view.WindowCompat
+import androidx.core.view.WindowInsetsCompat
 import re.willy.meteo.databinding.ActivityMainBinding
 
 class MainActivity : AppCompatActivity() {
@@ -15,8 +18,8 @@ class MainActivity : AppCompatActivity() {
 
     private val settingsLauncher = registerForActivityResult(
         ActivityResultContracts.StartActivityForResult()
-    ) {
-        recreate()
+    ) { result ->
+        if (result.resultCode == RESULT_OK) recreate()
     }
 
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -28,8 +31,15 @@ class MainActivity : AppCompatActivity() {
             return
         }
 
+        WindowCompat.setDecorFitsSystemWindows(window, false)
         binding = ActivityMainBinding.inflate(layoutInflater)
         setContentView(binding.root)
+        ViewCompat.setOnApplyWindowInsetsListener(binding.root) { vue, insets ->
+            val barres = insets.getInsets(WindowInsetsCompat.Type.systemBars())
+            vue.setPadding(barres.left, barres.top, barres.right, barres.bottom)
+            insets
+        }
+
         binding.toolbar.inflateMenu(R.menu.top_bar)
         binding.toolbar.setOnMenuItemClickListener { item ->
             if (item.itemId == R.id.action_settings) {

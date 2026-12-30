@@ -15,7 +15,6 @@ object Prefs {
     private const val CLE_ANIMATIONS = "animations"
     private const val CLE_CACHE = "cache"
     private const val CLE_CACHE_TIME = "cache_time"
-    private const val CACHE_MAX_MS = 30 * 60 * 1000L
 
     private fun prefs(context: Context): SharedPreferences {
         val cle = MasterKey.Builder(context)
@@ -78,7 +77,7 @@ object Prefs {
         val p = prefs(context)
         val raw = p.getString(CLE_CACHE, null) ?: return null
         val timestamp = p.getLong(CLE_CACHE_TIME, 0L)
-        if (timestamp <= 0L || System.currentTimeMillis() - timestamp > CACHE_MAX_MS) return null
+        if (Fusion.estPerime(timestamp, System.currentTimeMillis())) return null
         return try {
             Pair(MeteoParser.parse(JSONObject(raw)), timestamp)
         } catch (_: Exception) {

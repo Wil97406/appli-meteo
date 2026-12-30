@@ -58,7 +58,12 @@ class MeteoSectionFragment : Fragment() {
         }
     }
 
-    private fun texteStatut(state: UiState): String = state.error ?: ""
+    private fun texteStatut(state: UiState): String {
+        val messages = mutableListOf<String>()
+        state.error?.let { messages.add(it) }
+        if (state.stale) messages.add("Relevé périmé (plus de 30 min)")
+        return messages.joinToString(" · ")
+    }
 
     override fun onDestroyView() {
         super.onDestroyView()
