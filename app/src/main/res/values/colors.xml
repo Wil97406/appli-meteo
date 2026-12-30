@@ -1,4 +1,4 @@
-successfully downloaded text file (SHA: 9c0f615b605e10e7df92873f5046adb963bfc0d4)<?xml version="1.0" encoding="utf-8"?>
+<?xml version="1.0" encoding="utf-8"?>
 <resources>
     <color name="meteo_background">#F2F5FA</color>
     <color name="meteo_surface">#FFFFFF</color>

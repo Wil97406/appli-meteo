@@ -1,4 +1,4 @@
-successfully downloaded text file (SHA: 1bc6fe4da8d9ca75a662262278a2c42e4085cb75)package re.willy.meteo
+package re.willy.meteo
 
 import android.animation.ValueAnimator
 import android.content.Context
