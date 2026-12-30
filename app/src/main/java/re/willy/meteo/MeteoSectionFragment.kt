@@ -26,7 +26,9 @@ class MeteoSectionFragment : Fragment() {
 
         fun newInstance(section: Section): MeteoSectionFragment {
             return MeteoSectionFragment().apply {
-                arguments = Bundle().putString(ARG_SECTION, section.name)
+                arguments = Bundle().apply {
+                    putString(ARG_SECTION, section.name)
+                }
             }
         }
     }
