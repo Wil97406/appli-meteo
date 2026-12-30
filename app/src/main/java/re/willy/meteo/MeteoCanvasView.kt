@@ -1,4 +1,4 @@
-package re.willy.meteo
+successfully downloaded text file (SHA: 1bc6fe4da8d9ca75a662262278a2c42e4085cb75)package re.willy.meteo
 
 import android.animation.ValueAnimator
 import android.content.Context
@@ -60,6 +60,10 @@ class MeteoCanvasView @JvmOverloads constructor(
     private val cBorder get() = color(R.color.meteo_border)
     private val cText get() = color(R.color.meteo_text)
     private val cMuted get() = color(R.color.meteo_muted)
+    private val cInfo get() = color(R.color.semantic_info)
+    private val cOk get() = color(R.color.semantic_ok)
+    private val cWarn get() = color(R.color.semantic_warn)
+    private val cDanger get() = color(R.color.semantic_danger)
 
     fun render(newState: UiState) {
         state = newState
@@ -108,7 +112,7 @@ class MeteoCanvasView @JvmOverloads constructor(
     private fun descriptionAccessibilite(): String {
         val parties = when (section) {
             Section.TEMPERATURE -> listOf(
-                "Température " + mainValue("temp", tempShown, 1, "°C"),
+                "Température " + mainValue("temp", tempShown, 1, "°C") + ", " + if (state?.data?.capteurs?.get("temp")?.valeur != null) etatTemperature(tempShown).first else "donnée absente",
                 "Humidité " + mainValue("hum", humShown, 0, "%"),
                 "Ressenti " + value("feels", 1, "°C"),
                 "Point de rosée " + value("dew", 1, "°C"),
@@ -189,7 +193,7 @@ class MeteoCanvasView @JvmOverloads constructor(
         val desiredWidth = dp(360f).toInt()
         val width = resolveSize(desiredWidth, widthMeasureSpec)
         val designHeight = when (section) {
-            Section.TEMPERATURE -> 490f
+            Section.TEMPERATURE -> 610f
             Section.PLUIE -> 560f
             Section.VENT -> 510f
             Section.PRESSION -> 500f
@@ -215,22 +219,40 @@ class MeteoCanvasView @JvmOverloads constructor(
     }
 
     private fun drawTemperature(canvas: Canvas) {
-        card(canvas, 16f, 16f, 344f, 170f)
+        val tempPresente = state?.data?.capteurs?.get("temp")?.valeur != null
+        val (etatLabel, etatCouleur) = if (tempPresente) etatTemperature(tempShown) else "donnée absente" to cInfo
+
+        card(canvas, 16f, 16f, 344f, 292f)
         text(canvas, "Température", 32f, 46f, 13f, cMuted)
         valueUnit(canvas, "temp", tempShown, 1, "°C", 32f, 106f, 44f, cTemp)
         text(canvas, "Ressenti · " + value("feels", 1, "°C"), 32f, 144f, 14f, cText)
-        drawThermometer(canvas, 300f, 34f, tempShown)
+        drawThermometer(canvas, 304f, 40f, 208f, tempShown, tempPresente)
 
-        card(canvas, 16f, 184f, 344f, 338f)
-        text(canvas, "Humidité relative", 32f, 214f, 13f, cMuted)
-        valueUnit(canvas, "hum", humShown, 0, "%", 32f, 274f, 44f, cRain)
-        text(canvas, "Point de rosée · " + value("dew", 1, "°C"), 32f, 312f, 14f, cText)
-        drawDrop(canvas, 295f, 238f)
+        // Pastille d'état sous le thermomètre, comme sur le dashboard web
+        textPaint.textSize = 11f * density * fontScale
+        textPaint.isFakeBoldText = true
+        val labelWidth = textPaint.measureText(etatLabel) / (density * fontScale)
+        val pillW = labelWidth + 24f
+        val pillLeft = 304f - pillW / 2f
+        val pillRect = RectF(dp(pillLeft), dp(244f), dp(pillLeft + pillW), dp(268f))
+        fillPaint.color = withAlpha(etatCouleur, 30)
+        canvas.drawRoundRect(pillRect, dp(12f), dp(12f), fillPaint)
+        strokePaint.color = etatCouleur
+        strokePaint.strokeWidth = dp(1.5f)
+        canvas.drawRoundRect(pillRect, dp(12f), dp(12f), strokePaint)
+        text(canvas, etatLabel, 304f, 260f, 11f, etatCouleur, Paint.Align.CENTER, true)
+        text(canvas, "Échelle de −10 à 40 °C", 180f, 284f, 10f, cMuted, Paint.Align.CENTER)
 
-        smallCard(canvas, 16f, 352f, 122f, 432f, "Ressenti", value("feels", 1, "°C"), cTemp)
-        smallCard(canvas, 133f, 352f, 239f, 432f, "Point de rosée", value("dew", 1, "°C"), cRain)
-        smallCard(canvas, 250f, 352f, 344f, 432f, "VPD", value("vpd", 2, "hPa"), cWind)
-        timestamp(canvas, 466f)
+        card(canvas, 16f, 306f, 344f, 460f)
+        text(canvas, "Humidité relative", 32f, 336f, 13f, cMuted)
+        valueUnit(canvas, "hum", humShown, 0, "%", 32f, 396f, 44f, cRain)
+        text(canvas, "Point de rosée · " + value("dew", 1, "°C"), 32f, 434f, 14f, cText)
+        drawDrop(canvas, 295f, 360f)
+
+        smallCard(canvas, 16f, 474f, 122f, 554f, "Ressenti", value("feels", 1, "°C"), cTemp)
+        smallCard(canvas, 133f, 474f, 239f, 554f, "Point de rosée", value("dew", 1, "°C"), cRain)
+        smallCard(canvas, 250f, 474f, 344f, 554f, "VPD", value("vpd", 2, "hPa"), cWind)
+        timestamp(canvas, 588f)
     }
 
     private fun drawRain(canvas: Canvas) {
@@ -336,16 +358,44 @@ class MeteoCanvasView @JvmOverloads constructor(
         timestamp(canvas, 394f)
     }
 
-    private fun drawThermometer(canvas: Canvas, x: Float, y: Float, temperature: Float) {
-        val ratio = Formatters.clamp((temperature + 10f) / 50f, 0f, 1f)
-        strokePaint.color = cTemp
+    private fun drawThermometer(canvas: Canvas, x: Float, topY: Float, bottomY: Float, temperature: Float, presente: Boolean) {
+        val ratio = if (presente) Formatters.clamp((temperature + 10f) / 50f, 0f, 1f) else 0f
+        val couleur = if (presente) etatTemperature(temperature).second else cBorder
+
+        // Graduations de −10 à 40 °C, comme sur le dashboard web
+        val marques = listOf("40°", "30°", "20°", "10°", "0°", "−10°")
+        strokePaint.color = cBorder
+        strokePaint.strokeWidth = dp(1f)
+        for (i in marques.indices) {
+            val y = topY + (bottomY - topY) * i / (marques.size - 1)
+            text(canvas, marques[i], x - 26f, y + 4f, 10f, cMuted, Paint.Align.RIGHT)
+            canvas.drawLine(dp(x - 20f), dp(y), dp(x - 12f), dp(y), strokePaint)
+        }
+
+        // Tube
         strokePaint.strokeWidth = dp(2f)
-        canvas.drawRoundRect(RectF(dp(x - 8f), dp(y), dp(x + 8f), dp(y + 92f)), dp(8f), dp(8f), strokePaint)
-        val top = y + 92f - 82f * ratio
-        fillPaint.color = withAlpha(cTemp, 180)
-        canvas.drawRoundRect(RectF(dp(x - 4f), dp(top), dp(x + 4f), dp(y + 92f)), dp(4f), dp(4f), fillPaint)
-        canvas.drawCircle(dp(x), dp(y + 103f), dp(14f), strokePaint)
-        canvas.drawCircle(dp(x), dp(y + 103f), dp(9f), fillPaint)
+        canvas.drawRoundRect(RectF(dp(x - 8f), dp(topY), dp(x + 8f), dp(bottomY)), dp(8f), dp(8f), strokePaint)
+
+        // Mercure coloré selon l'état de l'air
+        if (ratio > 0f) {
+            val mercuryTop = bottomY - (bottomY - topY) * ratio
+            fillPaint.color = couleur
+            canvas.drawRoundRect(RectF(dp(x - 4f), dp(mercuryTop), dp(x + 4f), dp(bottomY)), dp(4f), dp(4f), fillPaint)
+        }
+
+        // Bulbe
+        canvas.drawCircle(dp(x), dp(bottomY + 14f), dp(14f), strokePaint)
+        fillPaint.color = couleur
+        canvas.drawCircle(dp(x), dp(bottomY + 14f), dp(10f), fillPaint)
+    }
+
+    private fun etatTemperature(t: Float): Pair<String, Int> = when {
+        t <= 0f -> "air glacé" to cInfo
+        t < 10f -> "air frais" to cInfo
+        t < 18f -> "air tempéré" to cOk
+        t < 26f -> "air doux" to cOk
+        t < 32f -> "air chaud" to cWarn
+        else -> "chaleur forte" to cDanger
     }
 
     private fun drawDrop(canvas: Canvas, x: Float, y: Float) {

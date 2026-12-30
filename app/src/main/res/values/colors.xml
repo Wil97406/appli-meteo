@@ -1,4 +1,4 @@
-<?xml version="1.0" encoding="utf-8"?>
+successfully downloaded text file (SHA: 9c0f615b605e10e7df92873f5046adb963bfc0d4)<?xml version="1.0" encoding="utf-8"?>
 <resources>
     <color name="meteo_background">#F2F5FA</color>
     <color name="meteo_surface">#FFFFFF</color>
@@ -17,4 +17,8 @@
     <color name="banner_error_text">#B3261E</color>
     <color name="banner_warn_bg">#FFF4E0</color>
     <color name="banner_warn_text">#8A5A00</color>
+    <color name="semantic_info">#0BA5EC</color>
+    <color name="semantic_ok">#12B76A</color>
+    <color name="semantic_warn">#F79009</color>
+    <color name="semantic_danger">#E5484D</color>
 </resources>
