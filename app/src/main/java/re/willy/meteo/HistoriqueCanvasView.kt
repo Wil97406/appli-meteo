@@ -86,9 +86,16 @@ class HistoriqueCanvasView @JvmOverloads constructor(context: Context, attrs: At
             return
         }
 
-        var minV = if (estPluie) 0.0 else points.mapNotNull { if (it.nul) null else it.mn }.minOrNull() ?: numeriques.min()
-        var maxV = if (estPluie) points.mapNotNull { if (it.nul) null else it.sum }.maxOrNull() ?: 1.0
-        else points.mapNotNull { if (it.nul) null else it.mx }.maxOrNull() ?: numeriques.max()
+        var minV = if (estPluie) {
+            0.0
+        } else {
+            points.mapNotNull { if (it.nul) null else it.mn }.minOrNull() ?: numeriques.min()
+        }
+        var maxV = if (estPluie) {
+            points.mapNotNull { if (it.nul) null else it.sum }.maxOrNull() ?: 1.0
+        } else {
+            points.mapNotNull { if (it.nul) null else it.mx }.maxOrNull() ?: numeriques.max()
+        }
         if (maxV <= minV) maxV = minV + 1.0
         val marge = (maxV - minV) * 0.1
         if (!estPluie) minV -= marge
@@ -138,8 +145,9 @@ class HistoriqueCanvasView @JvmOverloads constructor(context: Context, attrs: At
                 }
                 val x = xAt(i)
                 val y = yAt(v)
-                if (precedentY != null) {
-                    canvas.drawLine(dp(precedentX), dp(precedentY), dp(x), dp(y), strokePaint)
+                val py = precedentY
+                if (py != null) {
+                    canvas.drawLine(dp(precedentX), dp(py), dp(x), dp(y), strokePaint)
                 }
                 precedentY = y
                 precedentX = x
@@ -154,7 +162,11 @@ class HistoriqueCanvasView @JvmOverloads constructor(context: Context, attrs: At
         val pas = (points.size / 4).coerceAtLeast(1)
         var i = 0
         while (i < points.size) {
-            val label = if (periode == "mois") points[i].d?.toString() ?: "" else heureLabel(i, points.size)
+            val label = if (periode == "mois") {
+                points[i].d?.toString() ?: ""
+            } else {
+                heureLabel(i, points.size)
+            }
             text(canvas, label, xAt(i), bas + 16f, 9f, cMuted, Paint.Align.CENTER)
             i += pas
         }
