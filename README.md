@@ -2,12 +2,16 @@
 
 Application Android native en Kotlin pour la station Ecowitt GW1100A de Castellar.
 
-## Fonctionnalités de la version 1.0.0
+## Fonctionnalités de la version 1.1.0
 
 - Connexion comme dans l'application Énergie : identifiants API saisis au premier lancement, puis ouverture automatique.
 - Identifiants conservés dans `EncryptedSharedPreferences` et effacés à la déconnexion.
 - Cinq sections avec menu inférieur : Température, Pluie, Vent, Pression et Soleil + UV.
 - Animations natives dessinées avec `Canvas` et `ValueAnimator`, sans WebView.
+- Pluie : nuage seul lorsque l’intensité est nulle, gouttes uniquement lorsqu’il pleut.
+- Vent : éolienne immobile lorsque le vent est nul.
+- Soleil + UV : lune affichée lorsque l’indice UV est nul.
+- Horodatage de mise à jour affiché en bas des sections ; les erreurs restent affichées en haut.
 - Vent actualisé toutes les 5 secondes et autres mesures toutes les 30 secondes lorsque l'application est visible.
 - Actualisation manuelle par glissement vers le bas.
 - Arrêt des appels et des animations en arrière-plan.

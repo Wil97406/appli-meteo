@@ -11,9 +11,6 @@ import androidx.lifecycle.lifecycleScope
 import androidx.lifecycle.repeatOnLifecycle
 import kotlinx.coroutines.launch
 import re.willy.meteo.databinding.FragmentSectionBinding
-import java.text.SimpleDateFormat
-import java.util.Date
-import java.util.Locale
 
 class MeteoSectionFragment : Fragment() {
     private var _binding: FragmentSectionBinding? = null
@@ -53,23 +50,15 @@ class MeteoSectionFragment : Fragment() {
                 viewModel.state.collect { state ->
                     binding.meteoView.render(state)
                     binding.swipeRefresh.isRefreshing = state.loading
-                    binding.status.text = texteStatut(state)
+                    val statusText = texteStatut(state)
+                    binding.status.text = statusText
+                    binding.status.visibility = if (statusText.isEmpty()) View.GONE else View.VISIBLE
                 }
             }
         }
     }
 
-    private fun texteStatut(state: UiState): String {
-        state.error?.let { return it }
-        val data = state.data ?: return "En attente de mesures…"
-        if (state.fromCache) {
-            val date = state.cacheTime?.let {
-                SimpleDateFormat("dd/MM HH:mm", Locale.FRANCE).format(Date(it))
-            } ?: "inconnue"
-            return "Hors ligne · relevé du $date"
-        }
-        return "Dernière mise à jour · ${data.maj ?: "inconnue"}"
-    }
+    private fun texteStatut(state: UiState): String = state.error ?: ""
 
     override fun onDestroyView() {
         super.onDestroyView()

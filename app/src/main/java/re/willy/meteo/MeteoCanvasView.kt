@@ -198,7 +198,8 @@ class MeteoCanvasView @JvmOverloads constructor(
         text(canvas, "Intensité actuelle", 32f, 74f, 13f, mutedText)
         text(canvas, value("rrate", 1, "mm/h"), 32f, 120f, 27f, blue, bold = true)
         text(canvas, "Épisode · ${value("revent", 1, "mm")}", 32f, 158f, 13f, primaryText)
-        drawCloud(canvas, 275f, 88f)
+        val raining = (state?.data?.valeur("rrate")?.toFloat() ?: 0f) > 0f
+        drawCloud(canvas, 275f, 88f, raining)
 
         card(canvas, 16f, 220f, 344f, 345f, blue)
         text(canvas, "Aujourd’hui", 32f, 249f, 13f, mutedText)
@@ -272,7 +273,11 @@ class MeteoCanvasView @JvmOverloads constructor(
         text(canvas, "Indice UV", 32f, 74f, 13f, mutedText)
         text(canvas, format(uvShown, 1, ""), 32f, 126f, 34f, orange, bold = true)
         text(canvas, uvLabel(uvShown), 32f, 158f, 14f, orange, bold = true)
-        drawSun(canvas, 282f, 122f, uvShown)
+        if (uvShown <= 0f) {
+            drawMoon(canvas, 282f, 122f)
+        } else {
+            drawSun(canvas, 282f, 122f, uvShown)
+        }
 
         val active = uvShown.roundToInt().coerceIn(0, 11)
         for (i in 0 until 11) {
@@ -319,7 +324,7 @@ class MeteoCanvasView @JvmOverloads constructor(
         canvas.drawLine(dp(x - 15f), dp(y + 14f), dp(x + 15f), dp(y + 14f + (4f * sin(phase * 6.28f)).toFloat()), strokePaint)
     }
 
-    private fun drawCloud(canvas: Canvas, x: Float, y: Float) {
+    private fun drawCloud(canvas: Canvas, x: Float, y: Float, raining: Boolean) {
         fillPaint.color = withAlpha(blue, 35)
         strokePaint.color = blue
         strokePaint.strokeWidth = dp(2f)
@@ -327,10 +332,12 @@ class MeteoCanvasView @JvmOverloads constructor(
         canvas.drawCircle(dp(x + 25f), dp(y - 8f), dp(23f), fillPaint)
         canvas.drawCircle(dp(x + 50f), dp(y + 2f), dp(16f), fillPaint)
         canvas.drawRoundRect(RectF(dp(x - 18f), dp(y), dp(x + 66f), dp(y + 22f)), dp(11f), dp(11f), fillPaint)
-        for (i in 0 until 4) {
-            val dx = x - 5f + i * 18f
-            val dy = y + 38f + ((phase * 35f + i * 9f) % 28f)
-            canvas.drawLine(dp(dx), dp(dy), dp(dx - 4f), dp(dy + 10f), strokePaint)
+        if (raining) {
+            for (i in 0 until 4) {
+                val dx = x - 5f + i * 18f
+                val dy = y + 38f + ((phase * 35f + i * 9f) % 28f)
+                canvas.drawLine(dp(dx), dp(dy), dp(dx - 4f), dp(dy + 10f), strokePaint)
+            }
         }
     }
 
@@ -351,7 +358,7 @@ class MeteoCanvasView @JvmOverloads constructor(
         strokePaint.strokeWidth = dp(4f)
         canvas.drawLine(dp(x), dp(y + 12f), dp(x), dp(y + 72f), strokePaint)
         canvas.drawLine(dp(x - 14f), dp(y + 72f), dp(x + 14f), dp(y + 72f), strokePaint)
-        val angle = phase * 360f * (0.2f + wind / 35f)
+        val angle = if (wind > 0f) phase * 360f * (wind / 35f) else 0f
         canvas.save()
         canvas.rotate(angle, dp(x), dp(y))
         strokePaint.strokeWidth = dp(5f)
@@ -383,6 +390,21 @@ class MeteoCanvasView @JvmOverloads constructor(
         fillPaint.color = green
         canvas.drawPath(path, fillPaint)
         canvas.restore()
+    }
+
+    private fun drawMoon(canvas: Canvas, x: Float, y: Float) {
+        val moon = Path()
+        moon.addCircle(dp(x), dp(y), dp(30f), Path.Direction.CW)
+        val cutout = Path()
+        cutout.addCircle(dp(x + 14f), dp(y - 9f), dp(27f), Path.Direction.CW)
+        moon.op(cutout, Path.Op.DIFFERENCE)
+        fillPaint.color = withAlpha(blue, 190)
+        canvas.drawPath(moon, fillPaint)
+
+        fillPaint.color = withAlpha(orange, 180)
+        canvas.drawCircle(dp(x - 45f), dp(y - 28f), dp(2f), fillPaint)
+        canvas.drawCircle(dp(x + 38f), dp(y - 35f), dp(2.5f), fillPaint)
+        canvas.drawCircle(dp(x + 48f), dp(y + 18f), dp(2f), fillPaint)
     }
 
     private fun drawSun(canvas: Canvas, x: Float, y: Float, uv: Float) {
