@@ -8,6 +8,10 @@ on:
 permissions:
   contents: read
 
+concurrency:
+  group: apk-meteo
+  cancel-in-progress: true
+
 jobs:
   apk:
     runs-on: ubuntu-latest

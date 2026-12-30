@@ -11,7 +11,7 @@ android {
         applicationId = "re.willy.meteo"
         minSdk = 26
         targetSdk = 36
-        versionCode = 2
+        versionCode = System.getenv("GITHUB_RUN_NUMBER")?.toIntOrNull() ?: 2
         versionName = "1.1.0"
     }
 

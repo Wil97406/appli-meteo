@@ -61,18 +61,23 @@ Le workflow `.github/workflows/apk.yml` installe le SDK Android 36, Java 17 et G
 
 Sans secrets de signature, il produit l'artefact de debug `appli-meteo-debug-apk`. Avec les secrets, il produit aussi l'APK release signé `appli-meteo-apk`.
 
-Pour cet usage privé non distribué, **l'APK debug suffit et la release signée est optionnelle**. Les secrets ne seront nécessaires que pour une distribution ou des mises à jour signées souhaitées plus tard.
+Le `versionCode` est calculé automatiquement à partir du numéro du build GitHub, afin que chaque nouvelle version soit acceptée par Android.
+
+### Signature persistante pour les mises à jour sans réinstallation
+
+1. Dans Actions, exécuter une fois le workflow manuel **Générer la clé Météo une seule fois**.
+2. Télécharger l'artefact sensible `meteo-signature-a-configurer`.
+3. Dans **Settings → Secrets and variables → Actions**, créer les quatre secrets avec les valeurs du fichier `signature.txt` :
+   - `METEO_KEYSTORE_BASE64` ;
+   - `METEO_KEYSTORE_PASSWORD` ;
+   - `METEO_KEY_ALIAS` ;
+   - `METEO_KEY_PASSWORD`.
+4. Supprimer l'artefact GitHub et le fichier local `signature.txt` après configuration.
+5. Relancer **Construire l'APK**. La première installation signée avec cette nouvelle clé peut nécessiter de désinstaller l'ancien debug. Les builds suivants réutilisent la même clé et pourront être installés par-dessus.
 
 Le workflow utilise `setup-gradle`, comme les applications Énergie et Trajets. Un Gradle Wrapper pourra être ajouté lors d'une prochaine ouverture du projet dans Android Studio.
 
-### Secrets GitHub requis pour la release
-
-- `METEO_KEYSTORE_BASE64` : keystore encodé en Base64.
-- `METEO_KEYSTORE_PASSWORD` : mot de passe du keystore.
-- `METEO_KEY_ALIAS` : alias de la clé.
-- `METEO_KEY_PASSWORD` : mot de passe de la clé.
-
-Ne jamais committer le keystore, `cle.b64`, les mots de passe ou `local.properties`.
+Ne jamais committer le keystore, `cle.b64`, `signature.txt`, les mots de passe ou `local.properties`.
 
 ## Périmètre ultérieur
 

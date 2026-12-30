@@ -1,0 +1,45 @@
+name: Générer la clé Météo une seule fois
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  generate:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+
+      - name: Générer le keystore et les valeurs pour GitHub Secrets
+        run: |
+          set -euo pipefail
+          STOREPASS="$(openssl rand -hex 24)"
+          KEYPASS="$(openssl rand -hex 24)"
+          keytool -genkeypair \
+            -keystore meteo.keystore \
+            -alias meteo \
+            -keyalg RSA \
+            -keysize 2048 \
+            -validity 10000 \
+            -storepass "$STOREPASS" \
+            -keypass "$KEYPASS" \
+            -dname "CN=Meteo Castellar, O=Willy"
+          {
+            printf 'METEO_KEYSTORE_BASE64=%s\n' "$(base64 -w0 meteo.keystore)"
+            printf 'METEO_KEYSTORE_PASSWORD=%s\n' "$STOREPASS"
+            printf 'METEO_KEY_ALIAS=meteo\n'
+            printf 'METEO_KEY_PASSWORD=%s\n' "$KEYPASS"
+          } > signature.txt
+
+      - name: Publier les valeurs sensibles pour configuration manuelle
+        uses: actions/upload-artifact@v4
+        with:
+          name: meteo-signature-a-configurer
+          path: signature.txt
+          retention-days: 1
+          if-no-files-found: error
