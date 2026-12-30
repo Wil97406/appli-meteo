@@ -65,15 +65,11 @@ Le `versionCode` est calculé automatiquement à partir du numéro du build GitH
 
 ### Signature persistante pour les mises à jour sans réinstallation
 
-1. Dans Actions, exécuter une fois le workflow manuel **Générer la clé Météo une seule fois**.
-2. Télécharger l'artefact sensible `meteo-signature-a-configurer`.
-3. Dans **Settings → Secrets and variables → Actions**, créer les quatre secrets avec les valeurs du fichier `signature.txt` :
-   - `METEO_KEYSTORE_BASE64` ;
-   - `METEO_KEYSTORE_PASSWORD` ;
-   - `METEO_KEY_ALIAS` ;
-   - `METEO_KEY_PASSWORD`.
-4. Supprimer l'artefact GitHub et le fichier local `signature.txt` après configuration.
-5. Relancer **Construire l'APK**. La première installation signée avec cette nouvelle clé peut nécessiter de désinstaller l'ancien debug. Les builds suivants réutilisent la même clé et pourront être installés par-dessus.
+La signature persistante a été configurée le 2026-12-30 avec les quatre secrets `METEO_KEYSTORE_BASE64`, `METEO_KEYSTORE_PASSWORD`, `METEO_KEY_ALIAS` et `METEO_KEY_PASSWORD`.
+
+**Ne pas régénérer la clé.** Les builds suivants utilisent les mêmes secrets et le `versionCode` automatique. La première installation avec cette nouvelle clé a pu nécessiter de désinstaller l'ancien debug ; les versions suivantes pourront être installées par-dessus.
+
+L'ancien workflow manuel de génération est archivé dans `_a_supprimer` et ne doit pas être restauré, sauf rotation de clé volontairement décidée.
 
 Le workflow utilise `setup-gradle`, comme les applications Énergie et Trajets. Un Gradle Wrapper pourra être ajouté lors d'une prochaine ouverture du projet dans Android Studio.
 
