@@ -28,7 +28,7 @@ Corps JSON : `{"groupe":"tout"}`, `{"groupe":"vent"}` ou `{"groupe":"autres"}`.
 
 Authentification Basic dans `Authorization` et `X-Auth-Mobile`.
 
-**L'API mobile Météo doit être déployée séparément.** Les brouillons de l'API et de ses tests sont relus avant déploiement. Tant qu'elle n'est pas disponible, l'application affiche une erreur réseau ou HTTP, sans valeurs fictives.
+**L'API mobile Météo est déployée et validée depuis le 2026-12-30.** L'application utilise les identifiants Météo dédiés et affiche les mesures réelles de la station.
 
 L'application ne se connecte jamais directement à MariaDB et ne contient aucune clé interne.
 
@@ -42,6 +42,14 @@ L'application ne se connecte jamais directement à MariaDB et ne contient aucune
 - `Api.kt` : appel HTTPS et parsing de la réponse.
 - `Prefs.kt` : identifiants chiffrés, préférences et cache de 30 minutes.
 - `SettingsActivity` : thème, animations, test de connexion et déconnexion.
+
+## Validation du 2026-12-30
+
+- APK de debug installé sur le téléphone.
+- Connexion avec les identifiants Météo dédiés validée.
+- Cinq sections vérifiées avec de vraies mesures.
+- Correction du `Bundle` dans `MeteoSectionFragment` : commit `badc553cc853b83f91dbb60d443c5dd6af7dfcf7`.
+- API, Apache et bypass Cloudflare validés avec l'application.
 
 ## Compilation avec GitHub Actions
 
