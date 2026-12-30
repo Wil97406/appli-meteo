@@ -5,5 +5,6 @@ enum class Section {
     PLUIE,
     VENT,
     PRESSION,
-    SOLEIL
+    SOLEIL,
+    HISTORIQUE
 }

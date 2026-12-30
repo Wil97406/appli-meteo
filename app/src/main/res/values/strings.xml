@@ -23,4 +23,5 @@
     <string name="stale_message">Relevé périmé (plus de 30 min) · %1$s</string>
     <string name="cache_message">Copie locale · %1$s</string>
     <string name="indisponible">indisponible</string>
+    <string name="section_history">Historique</string>
 </resources>

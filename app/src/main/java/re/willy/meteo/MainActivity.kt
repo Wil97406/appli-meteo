@@ -56,6 +56,7 @@ class MainActivity : AppCompatActivity() {
                 R.id.section_wind -> Section.VENT
                 R.id.section_pressure -> Section.PRESSION
                 R.id.section_sun -> Section.SOLEIL
+                R.id.section_history -> Section.HISTORIQUE
                 else -> Section.TEMPERATURE
             }
             afficherSection(section)
@@ -84,14 +85,20 @@ class MainActivity : AppCompatActivity() {
             Section.VENT -> Pair(getString(R.string.section_wind), R.id.section_wind)
             Section.PRESSION -> Pair(getString(R.string.section_pressure), R.id.section_pressure)
             Section.SOLEIL -> Pair(getString(R.string.section_sun), R.id.section_sun)
+            Section.HISTORIQUE -> Pair(getString(R.string.section_history), R.id.section_history)
         }
         binding.toolbar.title = "Météo Castellar · $titre"
         if (binding.bottomNav.selectedItemId != itemId) {
             binding.bottomNav.selectedItemId = itemId
         }
 
+        val fragment = if (section == Section.HISTORIQUE) {
+            HistoireFragment()
+        } else {
+            MeteoSectionFragment.newInstance(section)
+        }
         supportFragmentManager.beginTransaction()
-            .replace(R.id.fragment_container, MeteoSectionFragment.newInstance(section))
+            .replace(R.id.fragment_container, fragment)
             .commit()
     }
 }

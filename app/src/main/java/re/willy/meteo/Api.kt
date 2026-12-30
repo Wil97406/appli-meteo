@@ -10,9 +10,10 @@ class ApiException(val code: Int, message: String) : Exception(message)
 
 object Api {
     const val URL_API = "https://meteomaison.willy.re/home_assistant/meteo/api_mobile.php"
+    private val GROUPES = setOf("tout", "vent", "autres", "historique", "archives", "synthese")
 
-    fun fetch(groupe: String, identifiant: String, motDePasse: String): ApiResponse {
-        require(groupe in setOf("tout", "vent", "autres")) { "Groupe API invalide" }
+    fun fetchRaw(groupe: String, identifiant: String, motDePasse: String, params: Map<String, String> = emptyMap()): JSONObject {
+        require(groupe in GROUPES) { "Groupe API invalide" }
 
         val connexion = URL(URL_API).openConnection() as HttpURLConnection
         try {
@@ -30,19 +31,26 @@ object Api {
             connexion.setRequestProperty("Authorization", "Basic $auth")
             connexion.setRequestProperty("X-Auth-Mobile", "Basic $auth")
 
-            val corps = JSONObject().put("groupe", groupe).toString()
-            connexion.outputStream.use { it.write(corps.toByteArray(StandardCharsets.UTF_8)) }
+            val corps = JSONObject().put("groupe", groupe)
+            params.forEach { (cle, valeur) -> corps.put(cle, valeur) }
+            connexion.outputStream.use { it.write(corps.toString().toByteArray(StandardCharsets.UTF_8)) }
 
             val code = connexion.responseCode
             val flux = if (code in 200..299) connexion.inputStream else connexion.errorStream
             val texte = flux?.bufferedReader()?.use { it.readText() }.orEmpty()
             if (code !in 200..299) throw ApiException(code, "HTTP $code")
 
-            val data = MeteoParser.parse(JSONObject(texte))
-            if (!data.ok) throw ApiException(code, "Réponse métier invalide")
-            return ApiResponse(data = data, raw = texte)
+            val json = JSONObject(texte)
+            if (!json.optBoolean("ok", false)) throw ApiException(code, "Réponse métier invalide")
+            return json
         } finally {
             connexion.disconnect()
         }
+    }
+
+    fun fetch(groupe: String, identifiant: String, motDePasse: String): ApiResponse {
+        val json = fetchRaw(groupe, identifiant, motDePasse)
+        val data = MeteoParser.parse(json)
+        return ApiResponse(data = data, raw = json.toString())
     }
 }
