@@ -379,9 +379,9 @@ class HistoireFragment : Fragment() {
         val p = data.liste.firstOrNull { it.debut == data.cle } ?: return data.cle ?: ""
         return try {
             if (data.vue == "mois") {
-                fmtMoisLong.format(fmtDate.parse(p.debut)).replaceFirstChar { it.uppercase() }
+                fmtMoisLong.format(fmtDate.parse(p.debut)!!).replaceFirstChar { it.uppercase() }
             } else {
-                "Du " + fmtCourt.format(fmtDate.parse(p.debut)) + " au " + fmtCourt.format(fmtDate.parse(p.fin ?: p.debut))
+                "Du " + fmtCourt.format(fmtDate.parse(p.debut)!!) + " au " + fmtCourt.format(fmtDate.parse(p.fin ?: p.debut)!!)
             }
         } catch (_: Exception) {
             p.debut
@@ -389,7 +389,7 @@ class HistoireFragment : Fragment() {
     }
 
     private fun formatDateCourt(date: String): String = try {
-        fmtCourt.format(fmtDate.parse(date))
+        fmtCourt.format(fmtDate.parse(date)!!)
     } catch (_: Exception) {
         date
     }

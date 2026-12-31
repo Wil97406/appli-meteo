@@ -1,5 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
     android:background="@color/meteo_background"
@@ -19,7 +20,7 @@
             android:background="?attr/selectableItemBackgroundBorderless"
             android:contentDescription="Mois précédent"
             android:src="@drawable/ic_chevron_left"
-            android:tint="@color/meteo_text" />
+            app:tint="@color/meteo_text" />
 
         <TextView
             android:id="@+id/mois_label"
@@ -37,7 +38,7 @@
             android:background="?attr/selectableItemBackgroundBorderless"
             android:contentDescription="Mois suivant"
             android:src="@drawable/ic_chevron_right"
-            android:tint="@color/meteo_text" />
+            app:tint="@color/meteo_text" />
     </LinearLayout>
 
     <LinearLayout

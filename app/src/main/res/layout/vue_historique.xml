@@ -1,5 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <androidx.swiperefreshlayout.widget.SwipeRefreshLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
     android:id="@+id/swipe_historique"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
@@ -113,7 +114,7 @@
                     android:background="?attr/selectableItemBackgroundBorderless"
                     android:contentDescription="Période précédente"
                     android:src="@drawable/ic_chevron_left"
-                    android:tint="@color/meteo_text" />
+                    app:tint="@color/meteo_text" />
 
                 <TextView
                     android:id="@+id/date_label"
@@ -134,7 +135,7 @@
                     android:background="?attr/selectableItemBackgroundBorderless"
                     android:contentDescription="Période suivante"
                     android:src="@drawable/ic_chevron_right"
-                    android:tint="@color/meteo_text" />
+                    app:tint="@color/meteo_text" />
             </LinearLayout>
 
             <re.willy.meteo.HistoriqueCanvasView
