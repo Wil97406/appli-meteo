@@ -42,11 +42,16 @@ class MainActivity : AppCompatActivity() {
 
         binding.toolbar.inflateMenu(R.menu.top_bar)
         binding.toolbar.setOnMenuItemClickListener { item ->
-            if (item.itemId == R.id.action_settings) {
-                settingsLauncher.launch(Intent(this, SettingsActivity::class.java))
-                true
-            } else {
-                false
+            when (item.itemId) {
+                R.id.action_settings -> {
+                    settingsLauncher.launch(Intent(this, SettingsActivity::class.java))
+                    true
+                }
+                R.id.action_history -> {
+                    afficherSection(Section.HISTORIQUE)
+                    true
+                }
+                else -> false
             }
         }
 
@@ -56,7 +61,6 @@ class MainActivity : AppCompatActivity() {
                 R.id.section_wind -> Section.VENT
                 R.id.section_pressure -> Section.PRESSION
                 R.id.section_sun -> Section.SOLEIL
-                R.id.section_history -> Section.HISTORIQUE
                 else -> Section.TEMPERATURE
             }
             afficherSection(section)
@@ -85,10 +89,10 @@ class MainActivity : AppCompatActivity() {
             Section.VENT -> Pair(getString(R.string.section_wind), R.id.section_wind)
             Section.PRESSION -> Pair(getString(R.string.section_pressure), R.id.section_pressure)
             Section.SOLEIL -> Pair(getString(R.string.section_sun), R.id.section_sun)
-            Section.HISTORIQUE -> Pair(getString(R.string.section_history), R.id.section_history)
+            Section.HISTORIQUE -> Pair(getString(R.string.section_history), 0)
         }
         binding.toolbar.title = "Météo Castellar · $titre"
-        if (binding.bottomNav.selectedItemId != itemId) {
+        if (itemId != 0 && binding.bottomNav.selectedItemId != itemId) {
             binding.bottomNav.selectedItemId = itemId
         }
 
