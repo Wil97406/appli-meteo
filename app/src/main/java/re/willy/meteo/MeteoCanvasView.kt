@@ -145,6 +145,7 @@ class MeteoCanvasView @JvmOverloads constructor(
                 "Rayonnement " + value("rad", 1, "W/m²"),
                 "Luminosité " + value("lux", 0, "lx")
             )
+            Section.HISTORIQUE -> emptyList()
         }
         val maj = state?.data?.maj ?: "en attente de mesures"
         return parties.joinToString(". ") + ". Dernière mise à jour : " + maj
@@ -198,6 +199,7 @@ class MeteoCanvasView @JvmOverloads constructor(
             Section.VENT -> 510f
             Section.PRESSION -> 500f
             Section.SOLEIL -> 420f
+            Section.HISTORIQUE -> 500f
         }
         val desiredHeight = (width * designHeight / 360f).toInt()
         setMeasuredDimension(width, resolveSize(desiredHeight, heightMeasureSpec))
@@ -214,6 +216,7 @@ class MeteoCanvasView @JvmOverloads constructor(
             Section.VENT -> drawWind(canvas)
             Section.PRESSION -> drawPressure(canvas)
             Section.SOLEIL -> drawSunSection(canvas)
+            Section.HISTORIQUE -> {}
         }
         canvas.restore()
     }
