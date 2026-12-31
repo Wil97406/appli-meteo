@@ -12,6 +12,7 @@ import android.view.View
 import android.view.animation.LinearInterpolator
 import androidx.core.content.ContextCompat
 import kotlin.math.cos
+import kotlin.math.min
 import kotlin.math.roundToInt
 import kotlin.math.sin
 
@@ -190,25 +191,30 @@ class MeteoCanvasView @JvmOverloads constructor(
         valueAnimator = null
     }
 
+    private fun designHeight(): Float = when (section) {
+        Section.TEMPERATURE -> 610f
+        Section.PLUIE -> 560f
+        Section.VENT -> 510f
+        Section.PRESSION -> 500f
+        Section.SOLEIL -> 420f
+        Section.HISTORIQUE -> 500f
+    }
+
     override fun onMeasure(widthMeasureSpec: Int, heightMeasureSpec: Int) {
         val desiredWidth = dp(360f).toInt()
         val width = resolveSize(desiredWidth, widthMeasureSpec)
-        val designHeight = when (section) {
-            Section.TEMPERATURE -> 610f
-            Section.PLUIE -> 560f
-            Section.VENT -> 510f
-            Section.PRESSION -> 500f
-            Section.SOLEIL -> 420f
-            Section.HISTORIQUE -> 500f
-        }
-        val desiredHeight = (width * designHeight / 360f).toInt()
+        val desiredHeight = (width * designHeight() / 360f).toInt()
         setMeasuredDimension(width, resolveSize(desiredHeight, heightMeasureSpec))
     }
 
     override fun onDraw(canvas: Canvas) {
         super.onDraw(canvas)
-        val scale = width / dp(360f)
+        val hauteurDesign = designHeight()
+        val scale = min(width / dp(360f), height / dp(hauteurDesign))
+        val dx = (width - dp(360f) * scale) / 2f
+        val dy = (height - dp(hauteurDesign) * scale) / 2f
         canvas.save()
+        canvas.translate(dx, dy)
         canvas.scale(scale, scale)
         when (section) {
             Section.TEMPERATURE -> drawTemperature(canvas)

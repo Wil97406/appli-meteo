@@ -12,12 +12,14 @@
         android:gravity="center_vertical"
         android:orientation="horizontal">
 
-        <Button
+        <ImageButton
             android:id="@+id/btn_mois_prec"
-            style="@style/Widget.Material3.Button.OutlinedButton"
             android:layout_width="48dp"
             android:layout_height="48dp"
-            android:text="‹" />
+            android:background="?attr/selectableItemBackgroundBorderless"
+            android:contentDescription="Mois précédent"
+            android:src="@drawable/ic_chevron_left"
+            android:tint="@color/meteo_text" />
 
         <TextView
             android:id="@+id/mois_label"
@@ -28,12 +30,14 @@
             android:textColor="@color/meteo_text"
             android:textSize="16sp" />
 
-        <Button
+        <ImageButton
             android:id="@+id/btn_mois_suiv"
-            style="@style/Widget.Material3.Button.OutlinedButton"
             android:layout_width="48dp"
             android:layout_height="48dp"
-            android:text="›" />
+            android:background="?attr/selectableItemBackgroundBorderless"
+            android:contentDescription="Mois suivant"
+            android:src="@drawable/ic_chevron_right"
+            android:tint="@color/meteo_text" />
     </LinearLayout>
 
     <LinearLayout

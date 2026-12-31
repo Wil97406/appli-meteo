@@ -106,12 +106,14 @@
                     android:layout_height="1dp"
                     android:layout_weight="1" />
 
-                <Button
+                <ImageButton
                     android:id="@+id/btn_date_prec"
-                    style="@style/Widget.Material3.Button.OutlinedButton"
                     android:layout_width="48dp"
                     android:layout_height="48dp"
-                    android:text="‹" />
+                    android:background="?attr/selectableItemBackgroundBorderless"
+                    android:contentDescription="Période précédente"
+                    android:src="@drawable/ic_chevron_left"
+                    android:tint="@color/meteo_text" />
 
                 <TextView
                     android:id="@+id/date_label"
@@ -125,12 +127,14 @@
                     android:textColor="@color/meteo_text"
                     android:textSize="13sp" />
 
-                <Button
+                <ImageButton
                     android:id="@+id/btn_date_suiv"
-                    style="@style/Widget.Material3.Button.OutlinedButton"
                     android:layout_width="48dp"
                     android:layout_height="48dp"
-                    android:text="›" />
+                    android:background="?attr/selectableItemBackgroundBorderless"
+                    android:contentDescription="Période suivante"
+                    android:src="@drawable/ic_chevron_right"
+                    android:tint="@color/meteo_text" />
             </LinearLayout>
 
             <re.willy.meteo.HistoriqueCanvasView

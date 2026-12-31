@@ -4,7 +4,7 @@ import android.os.Bundle
 import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
-import android.widget.Button
+import android.widget.ImageButton
 import android.widget.FrameLayout
 import android.widget.LinearLayout
 import android.widget.TextView
@@ -61,8 +61,8 @@ class HistoireFragment : Fragment() {
     private lateinit var synthesePeriodeLabel: TextView
     private lateinit var syntheseListe: LinearLayout
     private lateinit var swipeSynth: SwipeRefreshLayout
-    private lateinit var btnSynthPrec: Button
-    private lateinit var btnSynthSuiv: Button
+    private lateinit var btnSynthPrec: ImageButton
+    private lateinit var btnSynthSuiv: ImageButton
 
     private val fmtDate = SimpleDateFormat("yyyy-MM-dd", Locale.FRANCE).apply { timeZone = fuseau }
     private val fmtMois = SimpleDateFormat("yyyy-MM", Locale.FRANCE).apply { timeZone = fuseau }
@@ -178,8 +178,8 @@ class HistoireFragment : Fragment() {
             periode = "mois"
             if (histCharge) chargerHist()
         }
-        vueHist.findViewById<Button>(R.id.btn_date_prec).setOnClickListener { decalerDate(-1) }
-        vueHist.findViewById<Button>(R.id.btn_date_suiv).setOnClickListener { decalerDate(1) }
+        vueHist.findViewById<View>(R.id.btn_date_prec).setOnClickListener { decalerDate(-1) }
+        vueHist.findViewById<View>(R.id.btn_date_suiv).setOnClickListener { decalerDate(1) }
     }
 
     private fun decalerDate(sens: Int) {
@@ -228,8 +228,8 @@ class HistoireFragment : Fragment() {
         archivesListe = vueArch.findViewById(R.id.archives_liste)
         swipeArch = vueArch.findViewById(R.id.swipe_archives)
         swipeArch.setOnRefreshListener { chargerArchives() }
-        vueArch.findViewById<Button>(R.id.btn_mois_prec).setOnClickListener { decalerMois(-1) }
-        vueArch.findViewById<Button>(R.id.btn_mois_suiv).setOnClickListener { decalerMois(1) }
+        vueArch.findViewById<View>(R.id.btn_mois_prec).setOnClickListener { decalerMois(-1) }
+        vueArch.findViewById<View>(R.id.btn_mois_suiv).setOnClickListener { decalerMois(1) }
         val chipJour = vueArch.findViewById<Chip>(R.id.chip_archive_jour)
         val chipNuit = vueArch.findViewById<Chip>(R.id.chip_archive_nuit)
         chipJour.setOnCheckedChangeListener { _, coche ->
