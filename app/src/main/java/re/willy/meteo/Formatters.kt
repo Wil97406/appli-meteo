@@ -7,9 +7,11 @@ import kotlin.math.roundToInt
 
 object Formatters {
 
+    private val REGEX_HEURE = Regex("(\\d{2}):(\\d{2})")
+
     fun format(valeur: Float, decimals: Int, unit: String): String {
-        val nombre = String.format(Locale.FRANCE, "%.${decimals}f", valeur)
-        return if (unit.isEmpty()) nombre else "$nombre $unit"
+        val nombre = String.format(Locale.FRANCE, "%." + decimals + "f", valeur)
+        return if (unit.isEmpty()) nombre else nombre + " " + unit
     }
 
     fun cardinal(degrees: Float): String {
@@ -24,6 +26,12 @@ object Formatters {
         uv <= 7f -> "Élevé"
         uv <= 10f -> "Très élevé"
         else -> "Extrême"
+    }
+
+    fun heureCourte(valeur: String?): String? {
+        if (valeur.isNullOrBlank()) return null
+        val match = REGEX_HEURE.find(valeur) ?: return null
+        return match.groupValues[1] + " h " + match.groupValues[2]
     }
 
     fun clamp(value: Float, minValue: Float, maxValue: Float): Float = max(minValue, min(maxValue, value))

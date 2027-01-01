@@ -10,7 +10,7 @@ class ApiException(val code: Int, message: String) : Exception(message)
 
 object Api {
     const val URL_API = "https://meteomaison.willy.re/home_assistant/meteo/api_mobile.php"
-    private val GROUPES = setOf("tout", "vent", "autres", "historique", "archives", "synthese")
+    private val GROUPES = setOf("tout", "vent", "autres", "stats", "historique", "archives", "synthese")
 
     fun fetchRaw(groupe: String, identifiant: String, motDePasse: String, params: Map<String, String> = emptyMap()): JSONObject {
         require(groupe in GROUPES) { "Groupe API invalide" }

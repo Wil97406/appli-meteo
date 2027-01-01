@@ -14,6 +14,10 @@ object Fusion {
         val manquants = (actuel?.manquants.orEmpty() + nouveau.manquants)
             .distinct()
             .filterNot { capteurs.containsKey(it) }
-        return nouveau.copy(capteurs = capteurs, manquants = manquants)
+        return nouveau.copy(
+            capteurs = capteurs,
+            manquants = manquants,
+            stats = nouveau.stats ?: actuel?.stats
+        )
     }
 }
