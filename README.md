@@ -2,11 +2,15 @@
 
 Application Android native en Kotlin pour la station Ecowitt GW1100A de Castellar.
 
-## Fonctionnalités de la version 1.1.0
+## Fonctionnalités de la version 1.2.0
 
 - Connexion comme dans l'application Énergie : identifiants API saisis au premier lancement, puis ouverture automatique.
 - Identifiants conservés dans `EncryptedSharedPreferences` et effacés à la déconnexion.
 - Cinq sections avec menu inférieur : Température, Pluie, Vent, Pression et Soleil + UV.
+- Min et max du jour pour la température, l’humidité et la pression.
+- Max du jour pour l’indice UV, le rayonnement et la luminosité.
+- Heure de la rafale maximale et direction dominante du vent dans la journée.
+- Statistiques du jour actualisées toutes les 5 minutes et conservées dans le cache hors réseau.
 - Animations natives dessinées avec `Canvas` et `ValueAnimator`, sans WebView.
 - Pluie : nuage seul lorsque l’intensité est nulle, gouttes uniquement lorsqu’il pleut.
 - Vent : éolienne immobile lorsque le vent est nul.
@@ -28,7 +32,7 @@ L'application appelle :
 
 `POST https://meteomaison.willy.re/home_assistant/meteo/api_mobile.php`
 
-Corps JSON : `{"groupe":"tout"}`, `{"groupe":"vent"}` ou `{"groupe":"autres"}`.
+Corps JSON : `{"groupe":"tout"}`, `{"groupe":"vent"}`, `{"groupe":"autres"}` ou `{"groupe":"stats"}`.
 
 Authentification Basic dans `Authorization` et `X-Auth-Mobile`.
 

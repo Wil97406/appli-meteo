@@ -40,6 +40,28 @@ class FusionTest {
     }
 
     @Test
+    fun fusionConservePuisRemplaceLesStats() {
+        val statsInitiales = StatsJour(date = "2027-01-01", tempMin = 7.4)
+        val actuel = MeteoData(
+            ok = true,
+            maj = null,
+            capteurs = mapOf("temp" to Capteur(12.0, null)),
+            manquants = emptyList(),
+            stats = statsInitiales
+        )
+        val tempsReel = MeteoData(true, null, mapOf("wind" to Capteur(14.5, null)), emptyList())
+        val conserve = Fusion.fusionner(actuel, tempsReel)
+        assertEquals(statsInitiales, conserve.stats)
+
+        val statsNouvelles = StatsJour(date = "2027-01-01", tempMin = 7.2)
+        val avecStats = MeteoData(true, null, emptyMap(), emptyList(), statsNouvelles)
+        val remplace = Fusion.fusionner(conserve, avecStats)
+        assertEquals(statsNouvelles, remplace.stats)
+        assertEquals(12.0, remplace.valeur("temp")!!, 0.0001)
+        assertEquals(14.5, remplace.valeur("wind")!!, 0.0001)
+    }
+
+    @Test
     fun peremptionApresTrenteMinutes() {
         val maintenant = 1_000_000_000L
         assertFalse(Fusion.estPerime(maintenant - 29 * 60 * 1000L, maintenant))

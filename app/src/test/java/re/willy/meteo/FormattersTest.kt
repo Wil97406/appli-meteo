@@ -1,6 +1,7 @@
 package re.willy.meteo
 
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
@@ -28,6 +29,14 @@ class FormattersTest {
         assertEquals("Élevé", Formatters.uvLabel(6f))
         assertEquals("Très élevé", Formatters.uvLabel(8f))
         assertEquals("Extrême", Formatters.uvLabel(11f))
+    }
+
+    @Test
+    fun heureCourteExtraiteDuTimestamp() {
+        assertEquals("11 h 50", Formatters.heureCourte("2027-01-01 11:50:43"))
+        assertEquals("04 h 05", Formatters.heureCourte("04:05:10"))
+        assertNull(Formatters.heureCourte("inconnu"))
+        assertNull(Formatters.heureCourte(null))
     }
 
     @Test
