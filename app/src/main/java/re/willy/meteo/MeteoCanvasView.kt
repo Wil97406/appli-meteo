@@ -117,7 +117,9 @@ class MeteoCanvasView @JvmOverloads constructor(
                 "Humidité " + mainValue("hum", humShown, 0, "%"),
                 "Ressenti " + value("feels", 1, "°C"),
                 "Point de rosée " + value("dew", 1, "°C"),
-                "VPD " + value("vpd", 2, "hPa")
+                "VPD " + value("vpd", 2, "hPa"),
+                "Température min / max du jour " + minMaxText(stats()?.tempMin, stats()?.tempMax, 1, "°C"),
+                "Humidité min / max du jour " + minMaxText(stats()?.humMin, stats()?.humMax, 0, "%")
             )
             Section.PLUIE -> listOf(
                 "Intensité " + value("rrate", 1, "mm/h"),
@@ -133,18 +135,24 @@ class MeteoCanvasView @JvmOverloads constructor(
                 "Vent moyen " + mainValue("wind", windShown, 1, "km/h"),
                 "Direction " + directionText("dir", dirShown),
                 "Rafale " + value("gust", 1, "km/h"),
-                "Rafale maximale du jour " + value("maxgust", 1, "km/h"),
+                "Rafale maximale du jour " + value("maxgust", 1, "km/h") + ", heure " + maxGustTime(),
                 "Direction dix minutes " + directionText("dir10", state?.data?.valeur("dir10")?.toFloat() ?: 0f),
-                "Refroidissement " + value("chill", 1, "°C")
+                "Refroidissement " + value("chill", 1, "°C"),
+                "Vent dominant du jour " + dominantText()
             )
             Section.PRESSION -> listOf(
                 "Pression au niveau de la mer " + mainValue("prel", pressureShown, 1, "hPa"),
-                "Pression absolue " + value("pabs", 1, "hPa")
+                "Pression absolue " + value("pabs", 1, "hPa"),
+                "Pression mer min / max du jour " + minMaxText(stats()?.prelMin, stats()?.prelMax, 1, "hPa"),
+                "Pression absolue min / max du jour " + minMaxText(stats()?.pabsMin, stats()?.pabsMax, 1, "hPa")
             )
             Section.SOLEIL -> listOf(
                 "Indice UV " + mainValue("uv", uvShown, 1, ""),
                 "Rayonnement " + value("rad", 1, "W/m²"),
-                "Luminosité " + value("lux", 0, "lx")
+                "Luminosité " + value("lux", 0, "lx"),
+                "UV max du jour " + statsValue(stats()?.uvMax, 1, ""),
+                "Rayonnement max du jour " + statsValue(stats()?.radMax, 1, "W/m²"),
+                "Luminosité max du jour " + statsValue(stats()?.luxMax, 0, "lx")
             )
             Section.HISTORIQUE -> emptyList()
         }
@@ -192,11 +200,11 @@ class MeteoCanvasView @JvmOverloads constructor(
     }
 
     private fun designHeight(): Float = when (section) {
-        Section.TEMPERATURE -> 610f
+        Section.TEMPERATURE -> 730f
         Section.PLUIE -> 560f
-        Section.VENT -> 510f
-        Section.PRESSION -> 500f
-        Section.SOLEIL -> 420f
+        Section.VENT -> 700f
+        Section.PRESSION -> 620f
+        Section.SOLEIL -> 570f
         Section.HISTORIQUE -> 500f
     }
 
@@ -261,7 +269,11 @@ class MeteoCanvasView @JvmOverloads constructor(
         smallCard(canvas, 16f, 474f, 122f, 554f, "Ressenti", value("feels", 1, "°C"), cTemp)
         smallCard(canvas, 133f, 474f, 239f, 554f, "Point de rosée", value("dew", 1, "°C"), cRain)
         smallCard(canvas, 250f, 474f, 344f, 554f, "VPD", value("vpd", 2, "hPa"), cWind)
-        timestamp(canvas, 588f)
+        statsCard(canvas, 568f, "Aujourd’hui", listOf(
+            "Température · min / max" to minMaxText(stats()?.tempMin, stats()?.tempMax, 1, "°C"),
+            "Humidité · min / max" to minMaxText(stats()?.humMin, stats()?.humMax, 0, "%")
+        ))
+        timestamp(canvas, 708f)
     }
 
     private fun drawRain(canvas: Canvas) {
@@ -306,10 +318,14 @@ class MeteoCanvasView @JvmOverloads constructor(
         valueUnit(canvas, "gust", state?.data?.valeur("gust")?.toFloat() ?: 0f, 1, "km/h", 160f, 264f, 26f, cWind)
         text(canvas, "Max. jour", 160f, 302f, 12f, cMuted)
         valueUnit(canvas, "maxgust", state?.data?.valeur("maxgust")?.toFloat() ?: 0f, 1, "km/h", 160f, 332f, 20f, cText)
+        text(canvas, "Heure · " + maxGustTime(), 160f, 356f, 11f, cMuted)
 
         smallCard(canvas, 16f, 374f, 172f, 454f, "Direction 10 min", directionText("dir10", state?.data?.valeur("dir10")?.toFloat() ?: 0f), cWind)
         smallCard(canvas, 184f, 374f, 344f, 454f, "Refroidissement", value("chill", 1, "°C"), cRain)
-        timestamp(canvas, 488f)
+        statsCard(canvas, 564f, "Aujourd’hui", listOf(
+            "Direction dominante" to dominantText()
+        ))
+        timestamp(canvas, 676f)
     }
 
     private fun drawPressure(canvas: Canvas) {
@@ -337,7 +353,11 @@ class MeteoCanvasView @JvmOverloads constructor(
         card(canvas, 16f, 344f, 344f, 440f)
         text(canvas, "Pression absolue (station)", 32f, 374f, 13f, cMuted)
         valueUnit(canvas, "pabs", state?.data?.valeur("pabs")?.toFloat() ?: 0f, 1, "hPa", 32f, 422f, 30f, cPress)
-        timestamp(canvas, 474f)
+        statsCard(canvas, 454f, "Aujourd’hui", listOf(
+            "Niveau mer · min / max" to minMaxText(stats()?.prelMin, stats()?.prelMax, 1, "hPa"),
+            "Absolue · min / max" to minMaxText(stats()?.pabsMin, stats()?.pabsMax, 1, "hPa")
+        ))
+        timestamp(canvas, 594f)
     }
 
     private fun drawSunSection(canvas: Canvas) {
@@ -364,7 +384,12 @@ class MeteoCanvasView @JvmOverloads constructor(
 
         smallCard(canvas, 16f, 274f, 172f, 360f, "Rayonnement", value("rad", 1, "W/m²"), cSun)
         smallCard(canvas, 184f, 274f, 344f, 360f, "Luminosité", value("lux", 0, "lx"), cSun)
-        timestamp(canvas, 394f)
+        statsCard(canvas, 374f, "Max aujourd’hui", listOf(
+            "Indice UV" to statsValue(stats()?.uvMax, 1, ""),
+            "Rayonnement" to statsValue(stats()?.radMax, 1, "W/m²"),
+            "Luminosité" to statsValue(stats()?.luxMax, 0, "lx")
+        ))
+        timestamp(canvas, 542f)
     }
 
     private fun drawThermometer(canvas: Canvas, x: Float, topY: Float, bottomY: Float, temperature: Float, presente: Boolean) {
@@ -525,6 +550,41 @@ class MeteoCanvasView @JvmOverloads constructor(
             )
         }
         canvas.restore()
+    }
+
+    private fun stats(): StatsJour? = state?.data?.stats
+
+    private fun statsValue(valeur: Double?, decimals: Int, unit: String): String {
+        if (valeur == null) return context.getString(R.string.indisponible)
+        return Formatters.format(valeur.toFloat(), decimals, unit)
+    }
+
+    private fun minMaxText(min: Double?, max: Double?, decimals: Int, unit: String): String {
+        if (min == null && max == null) return context.getString(R.string.indisponible)
+        val left = min?.let { Formatters.format(it.toFloat(), decimals, "") } ?: "—"
+        val right = max?.let { Formatters.format(it.toFloat(), decimals, "") } ?: "—"
+        return left + " / " + right + if (unit.isEmpty()) "" else " " + unit
+    }
+
+    private fun dominantText(): String {
+        val dominant = stats()?.ventDominant ?: return context.getString(R.string.indisponible)
+        return dominant.direction + " · " + Formatters.format(dominant.pct.toFloat(), 1, "%")
+    }
+
+    private fun maxGustTime(): String {
+        val capteur = state?.data?.capteurs?.get("maxgust") ?: return context.getString(R.string.indisponible)
+        return Formatters.heureCourte(capteur.heure ?: capteur.horodatage) ?: "indisponible"
+    }
+
+    private fun statsCard(canvas: Canvas, top: Float, title: String, rows: List<Pair<String, String>>) {
+        val bottom = top + 48f + rows.size * 28f
+        card(canvas, 16f, top, 344f, bottom)
+        text(canvas, title, 32f, top + 28f, 12f, cMuted, bold = true)
+        rows.forEachIndexed { index, row ->
+            val y = top + 58f + index * 28f
+            text(canvas, row.first, 32f, y, 11f, cMuted)
+            text(canvas, row.second, 328f, y, 11f, cText, Paint.Align.RIGHT, true)
+        }
     }
 
     private fun smallCard(canvas: Canvas, left: Float, top: Float, right: Float, bottom: Float, label: String, valueText: String, color: Int) {
