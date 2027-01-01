@@ -24,12 +24,13 @@ data class UiState(
     val loading: Boolean = false,
     val errorVent: String? = null,
     val errorAutres: String? = null,
+    val errorStats: String? = null,
     val fromCache: Boolean = false,
     val cacheTime: Long? = null,
     val stale: Boolean = false
 ) {
     val error: String?
-        get() = listOfNotNull(errorVent, errorAutres).joinToString(" · ").ifBlank { null }
+        get() = listOfNotNull(errorVent, errorAutres, errorStats).joinToString(" · ").ifBlank { null }
 }
 
 class MainViewModel(application: Application) : AndroidViewModel(application) {
@@ -38,9 +39,11 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
 
     private var ventJob: Job? = null
     private var autresJob: Job? = null
+    private var statsJob: Job? = null
     private var surveillanceJob: Job? = null
     private val ventMutex = Mutex()
     private val autresMutex = Mutex()
+    private val statsMutex = Mutex()
 
     init {
         Prefs.readCache(getApplication())?.let { (data, timestamp) ->
@@ -70,6 +73,14 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
                 }
             }
         }
+        if (statsJob?.isActive != true) {
+            statsJob = viewModelScope.launch {
+                while (isActive) {
+                    refreshGroup("stats")
+                    delay(300_000)
+                }
+            }
+        }
         if (surveillanceJob?.isActive != true) {
             surveillanceJob = viewModelScope.launch {
                 while (isActive) {
@@ -85,17 +96,20 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
         ventJob = null
         autresJob?.cancel()
         autresJob = null
+        statsJob?.cancel()
+        statsJob = null
         surveillanceJob?.cancel()
         surveillanceJob = null
     }
 
     fun refreshManual() {
         viewModelScope.launch {
-            _state.update { it.copy(loading = true, errorVent = null, errorAutres = null) }
+            _state.update { it.copy(loading = true, errorVent = null, errorAutres = null, errorStats = null) }
             coroutineScope {
                 listOf(
                     async { refreshGroup("vent") },
-                    async { refreshGroup("autres") }
+                    async { refreshGroup("autres") },
+                    async { refreshGroup("stats") }
                 ).awaitAll()
             }
             _state.update { it.copy(loading = false) }
@@ -110,14 +124,23 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
     }
 
     private suspend fun refreshGroup(groupe: String) {
-        val mutex = if (groupe == "vent") ventMutex else autresMutex
+        val mutex = when (groupe) {
+            "vent" -> ventMutex
+            "stats" -> statsMutex
+            else -> autresMutex
+        }
         if (mutex.isLocked) return
 
         mutex.withLock {
             val credentials = Prefs.credentials(getApplication())
             if (credentials == null) {
                 _state.update {
-                    it.copy(loading = false, errorVent = "Identifiants absents", errorAutres = "Identifiants absents")
+                    it.copy(
+                        loading = false,
+                        errorVent = "Identifiants absents",
+                        errorAutres = "Identifiants absents",
+                        errorStats = "Identifiants absents"
+                    )
                 }
                 return@withLock
             }
@@ -129,8 +152,11 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
             } catch (e: Exception) {
                 val message = Errors.messageErreur(e)
                 _state.update {
-                    if (groupe == "vent") it.copy(loading = false, errorVent = message)
-                    else it.copy(loading = false, errorAutres = message)
+                    when (groupe) {
+                        "vent" -> it.copy(loading = false, errorVent = message)
+                        "stats" -> it.copy(loading = false, errorStats = message)
+                        else -> it.copy(loading = false, errorAutres = message)
+                    }
                 }
             }
         }
@@ -148,7 +174,8 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
                 cacheTime = maintenant,
                 stale = false,
                 errorVent = if (groupe == "vent") null else it.errorVent,
-                errorAutres = if (groupe == "autres") null else it.errorAutres
+                errorAutres = if (groupe == "autres") null else it.errorAutres,
+                errorStats = if (groupe == "stats") null else it.errorStats
             )
         }
     }
