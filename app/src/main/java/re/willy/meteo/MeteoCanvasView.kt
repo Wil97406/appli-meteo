@@ -200,11 +200,11 @@ class MeteoCanvasView @JvmOverloads constructor(
     }
 
     private fun designHeight(): Float = when (section) {
-        Section.TEMPERATURE -> 600f
-        Section.PLUIE -> 560f
-        Section.VENT -> 540f
+        Section.TEMPERATURE -> 520f
+        Section.PLUIE -> 520f
+        Section.VENT -> 520f
         Section.PRESSION -> 520f
-        Section.SOLEIL -> 570f
+        Section.SOLEIL -> 520f
         Section.HISTORIQUE -> 500f
     }
 
@@ -239,13 +239,13 @@ class MeteoCanvasView @JvmOverloads constructor(
         val tempPresente = state?.data?.capteurs?.get("temp")?.valeur != null
         val (etatLabel, etatCouleur) = if (tempPresente) etatTemperature(tempShown) else "donnée absente" to cInfo
 
-        card(canvas, 16f, 16f, 344f, 292f)
+        card(canvas, 16f, 16f, 344f, 238f)
         text(canvas, "Température", 32f, 46f, 13f, cMuted)
         valueUnit(canvas, "temp", tempShown, 1, "°C", 32f, 106f, 44f, cTemp)
         text(canvas, "Ressenti · " + value("feels", 1, "°C"), 32f, 144f, 14f, cText)
         text(canvas, "Aujourd’hui", 32f, 176f, 11f, cMuted)
         text(canvas, "Min " + statsValue(stats()?.tempMin, 1, "°C") + " · Max " + statsValue(stats()?.tempMax, 1, "°C"), 32f, 196f, 11f, cText)
-        drawThermometer(canvas, 304f, 40f, 208f, tempShown, tempPresente)
+        drawThermometer(canvas, 304f, 40f, 160f, tempShown, tempPresente)
 
         // Pastille d'état sous le thermomètre, comme sur le dashboard web
         textPaint.textSize = 11f * density * fontScale
@@ -253,26 +253,26 @@ class MeteoCanvasView @JvmOverloads constructor(
         val labelWidth = textPaint.measureText(etatLabel) / (density * fontScale)
         val pillW = labelWidth + 24f
         val pillLeft = 304f - pillW / 2f
-        val pillRect = RectF(dp(pillLeft), dp(244f), dp(pillLeft + pillW), dp(268f))
+        val pillRect = RectF(dp(pillLeft), dp(190f), dp(pillLeft + pillW), dp(214f))
         fillPaint.color = withAlpha(etatCouleur, 30)
         canvas.drawRoundRect(pillRect, dp(12f), dp(12f), fillPaint)
         strokePaint.color = etatCouleur
         strokePaint.strokeWidth = dp(1.5f)
         canvas.drawRoundRect(pillRect, dp(12f), dp(12f), strokePaint)
-        text(canvas, etatLabel, 304f, 260f, 11f, etatCouleur, Paint.Align.CENTER, true)
-        text(canvas, "Échelle de −10 à 40 °C", 180f, 284f, 10f, cMuted, Paint.Align.CENTER)
+        text(canvas, etatLabel, 304f, 206f, 11f, etatCouleur, Paint.Align.CENTER, true)
+        text(canvas, "Échelle de −10 à 40 °C", 180f, 226f, 10f, cMuted, Paint.Align.CENTER)
 
-        card(canvas, 16f, 306f, 344f, 460f)
-        text(canvas, "Humidité relative", 32f, 336f, 13f, cMuted)
-        valueUnit(canvas, "hum", humShown, 0, "%", 32f, 386f, 44f, cRain)
-        text(canvas, "Point de rosée · " + value("dew", 1, "°C"), 32f, 416f, 14f, cText)
-        text(canvas, "Aujourd’hui · Min " + statsValue(stats()?.humMin, 0, "%") + " · Max " + statsValue(stats()?.humMax, 0, "%"), 32f, 442f, 10f, cMuted)
-        drawDrop(canvas, 295f, 360f)
+        card(canvas, 16f, 252f, 344f, 404f)
+        text(canvas, "Humidité relative", 32f, 282f, 13f, cMuted)
+        valueUnit(canvas, "hum", humShown, 0, "%", 32f, 340f, 44f, cRain)
+        text(canvas, "Point de rosée · " + value("dew", 1, "°C"), 32f, 370f, 14f, cText)
+        text(canvas, "Aujourd’hui · Min " + statsValue(stats()?.humMin, 0, "%") + " · Max " + statsValue(stats()?.humMax, 0, "%"), 32f, 390f, 10f, cMuted)
+        drawDrop(canvas, 295f, 306f)
 
-        smallCard(canvas, 16f, 474f, 122f, 554f, "Ressenti", value("feels", 1, "°C"), cTemp)
-        smallCard(canvas, 133f, 474f, 239f, 554f, "Point de rosée", value("dew", 1, "°C"), cRain)
-        smallCard(canvas, 250f, 474f, 344f, 554f, "VPD", value("vpd", 2, "hPa"), cWind)
-        timestamp(canvas, 584f)
+        compactSmallCard(canvas, 16f, 418f, 122f, 474f, "Ressenti", value("feels", 1, "°C"), cTemp)
+        compactSmallCard(canvas, 133f, 418f, 239f, 474f, "Point de rosée", value("dew", 1, "°C"), cRain)
+        compactSmallCard(canvas, 250f, 418f, 344f, 474f, "VPD", value("vpd", 2, "hPa"), cWind)
+        timestamp(canvas, 494f)
     }
 
     private fun drawRain(canvas: Canvas) {
@@ -301,7 +301,7 @@ class MeteoCanvasView @JvmOverloads constructor(
             "Année" to value("ryear", 1, "mm")
         )
         items.forEachIndexed { index, item -> gridCard(canvas, index, item.first, item.second, cRain) }
-        timestamp(canvas, 538f)
+        timestamp(canvas, 502f)
     }
 
     private fun drawWind(canvas: Canvas) {
@@ -311,7 +311,7 @@ class MeteoCanvasView @JvmOverloads constructor(
         text(canvas, "Direction · " + directionText("dir", dirShown), 32f, 142f, 14f, cText)
         drawTurbine(canvas, 285f, 66f, windShown)
 
-        card(canvas, 16f, 190f, 344f, 510f)
+        card(canvas, 16f, 190f, 344f, 488f)
         drawCompass(canvas, 88f, 275f, dirShown)
         text(canvas, "Rafale", 160f, 232f, 12f, cMuted)
         valueUnit(canvas, "gust", state?.data?.valeur("gust")?.toFloat() ?: 0f, 1, "km/h", 160f, 264f, 26f, cWind)
@@ -321,8 +321,8 @@ class MeteoCanvasView @JvmOverloads constructor(
 
         smallCard(canvas, 16f, 374f, 172f, 454f, "Direction 10 min", directionText("dir10", state?.data?.valeur("dir10")?.toFloat() ?: 0f), cWind)
         smallCard(canvas, 184f, 374f, 344f, 454f, "Refroidissement", value("chill", 1, "°C"), cRain)
-        text(canvas, "Vent dominant du jour · " + dominantText(), 32f, 486f, 11f, cMuted)
-        timestamp(canvas, 522f)
+        text(canvas, "Vent dominant du jour · " + dominantText(), 32f, 468f, 11f, cMuted)
+        timestamp(canvas, 504f)
     }
 
     private fun drawPressure(canvas: Canvas) {
@@ -379,12 +379,12 @@ class MeteoCanvasView @JvmOverloads constructor(
 
         smallCard(canvas, 16f, 274f, 172f, 360f, "Rayonnement", value("rad", 1, "W/m²"), cSun)
         smallCard(canvas, 184f, 274f, 344f, 360f, "Luminosité", value("lux", 0, "lx"), cSun)
-        statsCard(canvas, 374f, "Max aujourd’hui", listOf(
+        statsCard(canvas, 366f, "Max aujourd’hui", listOf(
             "Indice UV" to statsValue(stats()?.uvMax, 1, ""),
             "Rayonnement" to statsValue(stats()?.radMax, 1, "W/m²"),
             "Luminosité" to statsValue(stats()?.luxMax, 0, "lx")
         ))
-        timestamp(canvas, 542f)
+        timestamp(canvas, 500f)
     }
 
     private fun drawThermometer(canvas: Canvas, x: Float, topY: Float, bottomY: Float, temperature: Float, presente: Boolean) {
@@ -572,14 +572,22 @@ class MeteoCanvasView @JvmOverloads constructor(
     }
 
     private fun statsCard(canvas: Canvas, top: Float, title: String, rows: List<Pair<String, String>>) {
-        val bottom = top + 48f + rows.size * 28f
+        val bottom = top + 42f + rows.size * 24f
         card(canvas, 16f, top, 344f, bottom)
-        text(canvas, title, 32f, top + 28f, 12f, cMuted, bold = true)
+        text(canvas, title, 32f, top + 26f, 12f, cMuted, bold = true)
         rows.forEachIndexed { index, row ->
-            val y = top + 58f + index * 28f
+            val y = top + 52f + index * 24f
             text(canvas, row.first, 32f, y, 11f, cMuted)
             text(canvas, row.second, 328f, y, 11f, cText, Paint.Align.RIGHT, true)
         }
+    }
+
+    private fun compactSmallCard(canvas: Canvas, left: Float, top: Float, right: Float, bottom: Float, label: String, valueText: String, color: Int) {
+        card(canvas, left, top, right, bottom)
+        val center = (left + right) / 2f
+        text(canvas, label, center, top + 18f, 10f, cMuted, Paint.Align.CENTER)
+        val size = if (valueText.length > 12) 12f else 16f
+        text(canvas, valueText, center, top + 42f, size, color, Paint.Align.CENTER, true)
     }
 
     private fun smallCard(canvas: Canvas, left: Float, top: Float, right: Float, bottom: Float, label: String, valueText: String, color: Int) {
@@ -594,8 +602,8 @@ class MeteoCanvasView @JvmOverloads constructor(
         val column = index % 3
         val row = index / 3
         val left = 16f + column * 110f
-        val top = 344f + row * 86f
-        smallCard(canvas, left, top, left + 104f, top + 74f, label, valueText, color)
+        val top = 336f + row * 76f
+        smallCard(canvas, left, top, left + 104f, top + 70f, label, valueText, color)
     }
 
     private fun card(canvas: Canvas, left: Float, top: Float, right: Float, bottom: Float) {

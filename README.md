@@ -2,7 +2,7 @@
 
 Application Android native en Kotlin pour la station Ecowitt GW1100A de Castellar.
 
-## Fonctionnalités de la version 1.2.1
+## Fonctionnalités de la version 1.2.2
 
 - Connexion comme dans l'application Énergie : identifiants API saisis au premier lancement, puis ouverture automatique.
 - Identifiants conservés dans `EncryptedSharedPreferences` et effacés à la déconnexion.
@@ -12,6 +12,7 @@ Application Android native en Kotlin pour la station Ecowitt GW1100A de Castella
 - Heure de la rafale maximale et direction dominante du vent dans la journée.
 - Statistiques du jour actualisées toutes les 5 minutes et conservées dans le cache hors réseau.
 - Sections Température, Vent et Pression compactées pour utiliser toute la largeur sans défilement vertical.
+- Largeur uniforme dans les cinq sections, avec la section Pression comme référence d’échelle.
 - Animations natives dessinées avec `Canvas` et `ValueAnimator`, sans WebView.
 - Pluie : nuage seul lorsque l’intensité est nulle, gouttes uniquement lorsqu’il pleut.
 - Vent : éolienne immobile lorsque le vent est nul.
