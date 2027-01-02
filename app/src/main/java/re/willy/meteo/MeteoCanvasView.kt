@@ -571,6 +571,17 @@ class MeteoCanvasView @JvmOverloads constructor(
         return Formatters.heureCourte(capteur.heure ?: capteur.horodatage) ?: "indisponible"
     }
 
+    private fun statsCard(canvas: Canvas, top: Float, title: String, rows: List<Pair<String, String>>) {
+        val bottom = top + 48f + rows.size * 28f
+        card(canvas, 16f, top, 344f, bottom)
+        text(canvas, title, 32f, top + 28f, 12f, cMuted, bold = true)
+        rows.forEachIndexed { index, row ->
+            val y = top + 58f + index * 28f
+            text(canvas, row.first, 32f, y, 11f, cMuted)
+            text(canvas, row.second, 328f, y, 11f, cText, Paint.Align.RIGHT, true)
+        }
+    }
+
     private fun smallCard(canvas: Canvas, left: Float, top: Float, right: Float, bottom: Float, label: String, valueText: String, color: Int) {
         card(canvas, left, top, right, bottom)
         val center = (left + right) / 2f
